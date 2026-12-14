@@ -117,7 +117,7 @@ export function reportState(report, now = Date.now()) {
 }
 export function trend(weather, now = Date.now()) {
   const insufficient = { label: 'Not enough information', reason: 'A recent, complete point forecast is needed.' };
-  if (!weather || now - Date.parse(weather.fetchedAt) > 6 * 3600000 || weather.fetchError) return insufficient;
+  if (!weather || !Number.isFinite(Date.parse(weather.fetchedAt)) || now - Date.parse(weather.fetchedAt) > 14 * 3600000 || weather.fetchError) return insufficient;
   const h = weather.hourly;
   const rows = h?.time?.map((t, i) => ({ time: t * 1000, temp: h.temperature_2m?.[i], snow: h.snowfall?.[i], rain: h.rain?.[i], depth: h.snow_depth?.[i] })).filter(r => r.time >= now && r.time < now + 48 * 3600000);
   if (!rows || rows.length < 44 || rows.some(r => [r.temp,r.snow,r.rain,r.depth].some(v => !Number.isFinite(v)))) return insufficient;
