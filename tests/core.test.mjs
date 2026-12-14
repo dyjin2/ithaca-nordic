@@ -32,7 +32,7 @@ test('failed retrieval and parser changes retain payload and successful fetch ti
   assert.equal(recovered.fetchError,null);assert.equal(recovered.summary,'New real report');
 });
 const now=Date.parse('2026-12-14T17:00:00Z');
-function forecast({snow=0,rain=0,temp=-4,depth=.1}={}){return {fetchedAt:new Date(now).toISOString(),hourly:{time:Array.from({length:48},(_,i)=>now/1000+i*3600),temperature_2m:Array(48).fill(temp),snowfall:Array(48).fill(snow/48),rain:Array(48).fill(rain/48),snow_depth:Array(48).fill(depth)}};}
+function forecast({snow=0,rain=0,temp=-4,depth=.1}={}){return {fetchedAt:new Date(now).toISOString(),hourly:{time:Array.from({length:96},(_,i)=>now/1000+i*3600),temperature_2m:Array(96).fill(temp),snowfall:Array(96).fill(snow/48),rain:Array(96).fill(rain/48),snow_depth:Array(96).fill(depth)}};}
 test('trend rules prioritize rain/warmth, require cover, reject missing and stale data',()=>{
   assert.equal(trend(forecast({snow:6}),now).label,'Improving');
   assert.equal(trend(forecast({snow:8,rain:3}),now).label,'Worsening');
@@ -40,5 +40,6 @@ test('trend rules prioritize rain/warmth, require cover, reject missing and stal
   assert.equal(trend(forecast(),now).label,'Steady');
   assert.equal(trend(forecast({depth:0}),now).label,'Not enough information');
   const w=forecast();w.hourly.snowfall[4]=null;assert.equal(trend(w,now).label,'Not enough information');
-  assert.equal(trend(forecast(),now+7*3600000).label,'Not enough information');
+  assert.equal(trend(forecast(),now+7*3600000).label,'Steady');
+  assert.equal(trend(forecast(),now+15*3600000).label,'Not enough information');
 });
