@@ -4,7 +4,8 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: '17 * * * *'
+    - cron: '0 8,20 * * *'
+      timezone: 'America/New_York'
 permissions:
   contents: read
 concurrency:
@@ -23,7 +24,9 @@ jobs:
           node-version: '22'
       - run: node --test tests/*.test.mjs
       - run: node scripts/fetch-data.mjs
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
       - name: Preserve last successful source snapshots
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
