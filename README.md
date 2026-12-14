@@ -19,8 +19,8 @@ Open http://127.0.0.1:5173/ithaca-nordic/. Stop with Ctrl+C. npm run refresh / n
 
 1. Create or select the separate repository `dyjin2/ithaca-nordic`. Do not replace `dyjin2.github.io`. Push this project's tracked files to `main`; exclude node_modules, .sites-runtime, .local-sources and dist.
 2. In repository Settings → Pages, set Source to **GitHub Actions**. Allow workflow content writes and approve the github-pages environment if required.
-3. Run **Refresh conditions and publish Pages** in Actions. It tests, fetches data, commits snapshots, builds and deploys. Confirm a successful deployment and its returned URL before considering the site live.
-4. The workflow runs on pushes to main and at minute 17 of every hour (UTC cron). Scheduled runs can be delayed and run only on the default branch. This is not real-time. If scheduling is disabled or fails, run manually. No personal notification automation is created.
+3. Run **Refresh conditions and publish Pages** in Actions. A manual run tests, fetches data, commits snapshots, builds and deploys. Confirm a successful deployment and its returned URL before considering the site live.
+4. The workflow fetches data at 8 AM and 8 PM in America/New_York, automatically following daylight saving time. Pushes to main build and publish the stored snapshot without an extra fetch; manual runs can refresh on demand. Scheduled runs can be delayed and run only on the default branch. This is not real-time. If scheduling is disabled or fails, run manually. No personal notification automation is created.
 
 The workflow uses the automatic GITHUB_TOKEN: contents write to preserve source snapshots; pages write and id-token write to deploy. No token is embedded in the webpage.
 
@@ -50,7 +50,7 @@ Record fields: id (unique string), place (hammond, greek, highland, bristol or o
 - scripts/fetch-data.mjs: source retrieval and last-success retention.
 - scripts/build-static.mjs: produces dist/ and assembles visits.
 - tests/: parser, date and trend checks.
-- .github/workflows/pages.yml: hourly refresh and Pages deployment.
+- .github/workflows/pages.yml: twice-daily refresh and Pages deployment.
 
 
 ## Additional sources and webcams
@@ -64,3 +64,4 @@ Record fields: id (unique string), place (hammond, greek, highland, bristol or o
 ## Destination order
 
 Lime Hollow is excluded for now. Destinations, map numbers, visit options and webcam groups use ascending straight-line distance from the Ithaca reference point (42.443, -76.501), calculated with the haversine formula. These distances are not driving distances. Fetchers look up reports by stable place ID, so sorting does not change the source associated with a destination.
+The map hides the optional Leaflet prefix (including its flag and homepage link) while preserving OpenStreetMap data attribution. Forecast snapshots remain usable for an outlook for up to 14 hours to cover the 12-hour refresh interval plus a short delay; station observations are still marked old after six hours.
