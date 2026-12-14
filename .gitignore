@@ -1,0 +1,10 @@
+/node_modules/
+/dist/
+/.local-sources/
+/.sites-runtime/
+/work/
+/outputs/
+.env*
+.dev.vars*
+*.pem
+.DS_Store
