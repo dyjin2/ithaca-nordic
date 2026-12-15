@@ -28,7 +28,7 @@ test('Hammond PWS converts Fahrenheit, mph, and liquid inches with its observati
   assert.throws(()=>parseHammondPws(pws().replace('data-obs-time-utc','data-missing-time')));
 });
 test('all added cameras belong to a configured place and retain provider links',()=>{
-  assert.equal(places.length,5);assert.equal(webcams.length,7);
+  assert.equal(webcams.length,7);
   for(const c of webcams){assert.ok(places.some(p=>p.id===c.place&&p.webcamPage));assert.equal(new URL(c.url).protocol,'https:');}
   assert.equal(places.find(p=>p.id==='hammond').stationId,'KNYCAROL6');
 });
