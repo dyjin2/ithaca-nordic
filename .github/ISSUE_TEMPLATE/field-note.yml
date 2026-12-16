@@ -1,0 +1,46 @@
+name: Field note
+description: Share a ski visit for review and publication on Ithaca Nordic.
+title: "[Field note] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Share a visit, then David will review it before publication on the website.
+        This submission is public on GitHub. You will receive a link to the review request below.
+  - type: dropdown
+    id: place
+    attributes:
+      label: Place
+      options:
+        - Hammond Hill
+        - Signal Tower Road
+        - Greek Peak Nordic
+        - Bear Swamp State Forest
+        - Highland Forest
+        - Bristol Mountain Nordic
+        - Osceola Ski & Sport
+    validations:
+      required: true
+  - type: input
+    id: visit-date
+    attributes:
+      label: Visit date
+      description: Use YYYY-MM-DD (Eastern Time).
+      placeholder: YYYY-MM-DD
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Snow cover, surface, tracks, and what you noticed (up to 6,000 characters).
+      placeholder: Tell us about your visit.
+    validations:
+      required: true
+  - type: textarea
+    id: photo
+    attributes:
+      label: Photo
+      description: Optional. Drag or paste one photo into this box and wait for the upload to finish.
+    validations:
+      required: false
