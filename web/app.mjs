@@ -1,81 +1,160 @@
-import { ithaca, places, webcams, pwsSource, reportState, trend, describeWeather } from './core.mjs';
-const $ = id => document.getElementById(id);
-const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const time = value => { const d=new Date(typeof value==='number'?value*1000:value); return Number.isFinite(d.getTime()) ? new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(d) : 'Not available'; };
-const number = (v,suffix='') => Number.isFinite(v) ? `${Math.round(v)}${suffix}` : '—';
-const icon = code => code==null?'◌':code===0?'☀':code<=3?'☁':code<=48?'≋':(code>=71&&code<=77)||(code>=85&&code<=86)?'❄':'☂';
-const old = v => !v || !Number.isFinite(Date.parse(v)) || Date.now()-Date.parse(v)>6*3600000 || Date.parse(v)>Date.now()+3600000;
-const reportTime = r => r?.dateOnly ? `${new Intl.DateTimeFormat('en-US',{year:'numeric',month:'short',day:'numeric',timeZone:'America/New_York'}).format(new Date(r.reportedAt))} · date only` : time(r?.reportedAt);
-function localObservation(place) {
-  if (!place.stationId) return '';
-  const s=data.stations?.[place.stationId];
-  const valid=s?.observedAt, stale=old(s?.observedAt)||s?.fetchError||s?.sensorStatus!=='connected';
-  return `<div class="local-observation"><strong>${number(s?.temperature,'°C')} <span class="badge">${stale?'Last known PWS':'Local PWS'}</span></strong><small>${esc(place.stationId)} · Canaan Institute<br>${valid?'Observed '+time(s.observedAt):'Observation unavailable'}${s?.fetchError?'<br>Update unavailable.':''}${s?.sensorStatus&&s.sensorStatus!=='connected'?'<br>Station reports '+esc(s.sensorStatus)+'.':''}</small><a href="${pwsSource}" target="_blank" rel="noopener">View mountain weather station</a></div>`;
+export const ithaca = { id: 'ithaca', lat: 42.443, lon: -76.501 };
+function distanceFromIthaca(place) {
+  const radians = degrees => degrees * Math.PI / 180;
+  const lat = radians(place.lat - ithaca.lat), lon = radians(place.lon - ithaca.lon);
+  const a = Math.sin(lat / 2) ** 2 + Math.cos(radians(ithaca.lat)) * Math.cos(radians(place.lat)) * Math.sin(lon / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
-function cameraLinks(place) {
-  const cams=webcams.filter(c=>c.place===place.id);
-  return cams.length?`<div class="camera-links"><h4>Webcams</h4>${cams.map(c=>`<a href="${c.url}" target="_blank" rel="noopener">${esc(c.name)}</a>`).join('')}</div>`:'';
+export const places = [
+  { id: 'signal-tower', name: 'Signal Tower Road', area: 'Dryden · Yellow Barn', lat: 42.469571, lon: -76.333342, kind: 'Natural-snow forest trails', source: 'https://dec.ny.gov/places/yellow-barn-state-forest', info: 'https://hiiker.app/hikes/new-york/tompkins-county/signal-tower-road-trail', detail: 'Signal Tower Road route in Yellow Barn State Forest. Natural snow; no official daily ski report connected. Marker: northern trail access near Tehan Road. Follow posted parking restrictions.' },
+  { id: 'bear-swamp', name: 'Bear Swamp State Forest', area: 'Sempronius · Cayuga County', lat: 42.749104, lon: -76.318144, kind: 'Natural-snow forest trails', source: 'https://dec.ny.gov/places/bear-swamp-state-forest', detail: 'Multiple-use forest trails with red, yellow and blue loops. Natural snow; no official daily ski report connected. Marker: west entrance near Route 41A and Hartnett Road. Some sections are shared with snowmobiles.' },
+  { id: 'highland', name: 'Highland Forest', area: 'Fabius', lat: 42.837201, lon: -75.923225, kind: 'Groomed & natural trails', source: 'https://onondagacountyparks.com/parks/highland-forest/', detail: 'County park Nordic trails. Check the ski report for grooming and rentals.' },
+  { id: 'greek', name: 'Greek Peak Nordic', area: 'Virgil · Hope Lake', lat: 42.51232, lon: -76.14759, kind: 'Groomed & natural trails', source: 'https://www.greekpeak.net/cross-country-skiing-snowshoeing/', webcamPage: 'https://www.greekpeak.net/ski-ride/webcams/', detail: 'Nordic trails behind Hope Lake Lodge and in Hope Lake Park.' },
+  { id: 'hammond', name: 'Hammond Hill', area: 'Dryden', lat: 42.441586, lon: -76.289185, kind: 'Ungroomed forest trails', stationId: 'KNYCAROL6', source: 'https://dec.ny.gov/places/hammond-hill-state-forest', detail: 'Natural snow; no official daily ski report connected. Local weather: Canaan Institute PWS KNYCAROL6. Marker: Canaan Road access.' },
+  { id: 'osceola', name: 'Osceola Ski & Sport', area: 'Osceola · Tug Hill', lat: 43.50516, lon: -75.70026, kind: 'Groomed Nordic trails', source: 'https://skiosceola.com/trail-conditions/', webcamPage: 'https://www.northernchateau.com/w/webcam103.html', detail: 'Osceola Ski & Sport Resort, 1573 Osceola Road. The trail camera is linked from the official conditions page. This is distinct from Osceola Tug Hill XC Center.' },
+  { id: 'bristol', name: 'Bristol Mountain Nordic', area: 'Canandaigua · summit', lat: 42.743526, lon: -77.420191, kind: 'Groomed Nordic trails', source: 'https://www.bristolmountain.com/conditions/', info: 'https://www.bristolmountain.com/nordic-center/', webcamPage: 'https://www.bristolmountain.com/webcam/', detail: 'Summit Nordic Center, 5589 South Hill Road. Nordic trails: Aries and Gemini.' },
+].map(place => ({ ...place, distanceKm: distanceFromIthaca(place) })).sort((a, b) => (a.id === 'hammond' ? -1 : b.id === 'hammond' ? 1 : a.distanceKm - b.distanceKm));
+export const pwsSource = 'https://www.wunderground.com/dashboard/pws/KNYCAROL6';
+// Links are published by the resort or linked directly from its official report.
+// A webcam is visual context only; no live-frame or freshness claim is made here.
+export const webcams = [
+  { place: 'greek', name: 'Hope Lake Lodge', url: 'https://www.youtube.com/watch?v=WK5nRpqGkd8', scope: 'Lodge view toward the resort.' },
+  { place: 'greek', name: 'Base', url: 'https://www.youtube.com/watch?v=JWugDNXhOoA', scope: 'Alpine base.' },
+  { place: 'greek', name: 'Pow-Meter', url: 'https://www.youtube.com/watch?v=Cm0NAIS5z9o', scope: 'Resort snow stake.' },
+  { place: 'osceola', name: 'Trail camera', url: 'https://www.northernchateau.com/w/webcam103.html', scope: 'Nordic trail view · Northern Chateau.' },
+  { place: 'bristol', name: 'Morning Star', url: 'https://www.bristolmountain.com/webcam/', scope: 'Alpine slope view.' },
+  { place: 'bristol', name: 'Launching Pad', url: 'https://live6.brownrice.com/embed/bristolmountain2', scope: 'Alpine area live feed.' },
+  { place: 'bristol', name: 'Rocket', url: 'https://live6.brownrice.com/embed/bristolmountain1', scope: 'Alpine area live feed.' },
+].sort((a, b) => places.findIndex(p => p.id === a.place) - places.findIndex(p => p.id === b.place));
+export function textOnly(html) {
+  return html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '').replace(/<[^>]*>/g, ' ').replace(/&(?:nbsp|#160);/g, ' ').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&amp;/g, '&').replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/\s+/g, ' ').trim();
 }
-let data={}, selected=places[0].id, map, markers={}, photo=null;
-function render() {
-  const w=data.weather?.ithaca, c=w?.current, observation=data.stations?.KITH;
-  $('current').innerHTML = c ? `<p class="location">ITHACA, NY <span class="badge">${old(w.fetchedAt)?'Old model data':'Current model'}</span></p><div><span class="temp">${number(c.temperature_2m,'°')}</span><span class="weather-icon" aria-hidden="true">${icon(c.weather_code)}</span></div><p class="desc">${esc(describeWeather(c.weather_code))}</p><p class="small muted">°C · Wind ${number(c.wind_speed_10m,' km/h')}${w.fetchError?'<br>Update unavailable; last known data shown.':''}</p>` : '<p class="location">ITHACA, NY</p><p class="desc">Weather unavailable</p><p class="small muted">No weather data available.</p>';
-  if (observation?.observedAt && Number.isFinite(observation.temperature)) $('current').innerHTML = `<p class="location">ITHACA, NY <span class="badge">${old(observation.observedAt)?'Old observation':'Station observation'}</span></p><div><span class="temp">${number(observation.temperature,'°')}</span></div>${observation.description?.trim()?`<p class="desc">${esc(observation.description)}</p>`:''}<p class="small muted">°C · NWS station KITH<br>Observed ${time(observation.observedAt)}${observation.fetchError?'<br>Update unavailable; last known observation shown.':''}</p>`;
-  $('forecast').innerHTML=w?.daily?.time?.map((t,i)=>`<article class="day"><p class="day-name">${new Date(t*1000).toLocaleDateString('en-CA',{timeZone:'America/New_York'})===new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'})?'Today':new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',month:'short',day:'numeric'}).format(new Date(t*1000))}</p><div class="day-main"><span class="day-temp">${number(w.daily.temperature_2m_max[i],'°')} <span>/ ${number(w.daily.temperature_2m_min[i],'°')}</span></span><span class="day-icon" aria-hidden="true">${icon(w.daily.weather_code[i])}</span></div><p>${esc(describeWeather(w.daily.weather_code[i]))}<br>${Number.isFinite(w.daily.snowfall_sum[i])?w.daily.snowfall_sum[i].toFixed(1)+' cm snow':'Snow unavailable'} · ${Number.isFinite(w.daily.rain_sum[i])?w.daily.rain_sum[i].toFixed(1)+' mm rain':'Rain unavailable'}</p></article>`).join('') || '<p class="error">Forecast unavailable. Official source links remain available below.</p>';
-  const trends=places.map(p=>trend(data.weather?.[p.id]));
-  const improving=trends.filter(t=>t.label==='Improving').length, worsening=trends.filter(t=>t.label==='Worsening').length;
-  $('regional').textContent=worsening?'Rain or mild temperatures may reduce snow cover over the next 48 hours.':improving?'New snow may improve cover over the next 48 hours.':'Conditions vary by place and elevation.';
-  $('updated').textContent='Updates at 8 AM & 8 PM ET';
-  $('condition-rows').innerHTML=places.map(p=>{
-    const r=data.reports?.[p.id], valid=r?.reportedAt, s=reportState(valid?r:null), t=trend(data.weather?.[p.id]);
-    return `<tr id="row-${p.id}" class="${selected===p.id?'selected':''}"><td><button class="place-button" data-place="${p.id}">${esc(p.name)}</button><small>${esc(p.area)} · ${Math.round(p.distanceKm)} km<br>${esc(p.kind)}</small></td><td><span class="badge ${s.status.toLowerCase()}">${s.status==='Unknown'?'Unknown today':s.status}</span><small>${esc(r?.fetchError?'Update unavailable · last known report':s.label)}</small></td><td>${valid?esc(r.summary):'No official daily ski report connected.'}${valid&&s.stale&&r.reportedStatus!=='Unknown'?`<small>${r.reportedStatus==='Closed'?'XC area closed.':'Past report said: '+esc(r.reportedStatus)+'.'}</small>`:''}${valid&&r.rentals?`<small>${esc(r.rentals)}</small>`:''}${localObservation(p)}</td><td>${valid?reportTime(r):'Not available'}${r?.timestampScope==='page'?'<small>Page timestamp; no separate Nordic update time.</small>':''}${s.stale&&valid?'<small><span class="badge outdated">Outdated</span></small>':''}</td><td><span class="trend ${t.label.toLowerCase()}">${esc(t.label)}</span><small>${esc(t.reason)}</small></td><td><a href="${p.source}" target="_blank" rel="noopener">${valid?'Official report':'Place website'}</a>${p.webcamPage?`<small><a href="${p.webcamPage}" target="_blank" rel="noopener">Webcams</a></small>`:''}</td></tr>`;
-  }).join('');
-  document.querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>selectPlace(b.dataset.place,true));
-  const names={KITH:'Ithaca',KSYR:'Syracuse',KBGM:'Binghamton'};
-  $('stations').innerHTML=Object.entries(names).map(([id,name])=>{const s=data.stations?.[id];return `<article class="station"><p>${name} · ${id}</p><strong>${number(s?.temperature,'°C')}</strong><p>${esc(s?.description||'Observation unavailable')}</p><p>Observed ${time(s?.observedAt)}${old(s?.observedAt)?' · Old observation':''}${s?.fetchError?'<br>Update unavailable; last known observation shown.':''}</p><a href="https://api.weather.gov/stations/${id}/observations/latest" target="_blank" rel="noopener">NWS observation</a></article>`;}).join('');
-  const pws=data.stations?.KNYCAROL6;
-  $('stations').innerHTML+=`<article class="station"><p>Hammond Hill · KNYCAROL6</p><strong>${number(pws?.temperature,'°C')}</strong><p>Canaan Institute · personal weather station</p><p>Wind ${number(pws?.windSpeed,' km/h')} · Humidity ${number(pws?.humidity,'%')}<br>Precipitation today ${Number.isFinite(pws?.precipitationToday)?pws.precipitationToday.toFixed(1)+' mm':'—'} (liquid)</p><p>Observed ${time(pws?.observedAt)}${old(pws?.observedAt)?' · Old observation':''}${pws?.fetchError?'<br>Update unavailable; last known data shown.':''}${pws?.sensorStatus&&pws.sensorStatus!=='connected'?'<br>Station reports '+esc(pws.sensorStatus)+'.':''}</p><a href="${pwsSource}" target="_blank" rel="noopener">Weather Underground station</a></article>`;
-  $('webcams').innerHTML=webcams.map(c=>`<article class="camera-card"><p class="eyebrow">${esc(places.find(p=>p.id===c.place).name)}</p><h3>${esc(c.name)}</h3><p>${esc(c.scope)}</p><a href="${c.url}" target="_blank" rel="noopener">Open webcam</a></article>`).join('');
-  selectPlace(selected);
+// The publisher's dates are New York local time. Offset is explicit, never the runner timezone.
+export function reportDate(raw) {
+  if (!raw) return null;
+  const months = {Jan:'January',Feb:'February',Mar:'March',Apr:'April',Jun:'June',Jul:'July',Aug:'August',Sep:'September',Oct:'October',Nov:'November',Dec:'December'};
+  const s = raw.replace(/\b(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b\.?/g,m=>months[m.replace('.','')]).replace(/(\d)(st|nd|rd|th)\b/gi, '$1').replace(/@/g, '').replace(/(\d{1,2})(\d{2})(am|pm)/i, '$1:$2$3').replace(/(\d)(am|pm)/i, '$1 $2');
+  const m = s.match(/(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),?\s+(\d{4})(?:\s+(\d{1,2}):(\d{2})\s*(am|pm))?/i);
+  if (!m) return null;
+  const month = ['january','february','march','april','may','june','july','august','september','october','november','december'].indexOf(m[1].toLowerCase());
+  let hour = m[4] ? Number(m[4]) % 12 + (m[6]?.toLowerCase() === 'pm' ? 12 : 0) : 12;
+  const wall = Date.UTC(+m[3], month, +m[2], hour, +(m[5] || 0));
+  const probe = new Date(wall + 5 * 3600000);
+  const zone = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', timeZoneName: 'shortOffset' }).formatToParts(probe).find(p => p.type === 'timeZoneName').value;
+  return new Date(wall + (zone.includes('-4') ? 4 : 5) * 3600000).toISOString();
 }
-function selectPlace(id,pan=false){
-  selected=id;const p=places.find(p=>p.id===id),r=data.reports?.[id],s=reportState(r?.reportedAt?r:null);
-  $('place-detail').innerHTML=`<p class="eyebrow">${esc(p.area)}</p><h3>${esc(p.name)}</h3><p>${esc(p.kind)} · ${Math.round(p.distanceKm)} km from Ithaca</p><p>${esc(p.detail)}</p>${localObservation(p)}<span class="badge ${s.status.toLowerCase()}">Nordic: ${s.status==='Unknown'?'unknown today':s.status.toLowerCase()}</span><a href="${p.source}" target="_blank" rel="noopener">Visit official website</a>${p.info?`<a href="${p.info}" target="_blank" rel="noopener">Trail information</a>`:''}<a href="https://www.google.com/maps/search/?api=1&amp;query=${p.lat}%2C${p.lon}" target="_blank" rel="noopener">View location</a>${cameraLinks(p)}`;
-  document.querySelectorAll('tbody tr').forEach(row=>row.classList.toggle('selected',row.id==='row-'+id));
-  if(map){Object.entries(markers).forEach(([key,m])=>m.setIcon(markerIcon(key,key===id)));if(pan){map.panTo([p.lat,p.lon]);markers[id].openPopup();}}
+export function parseHighland(raw) {
+  const html = JSON.parse(raw).MainContent;
+  if (typeof html !== 'string') throw new Error('Missing park content');
+  const part = html.slice(html.indexOf('id="SkiInfoContent"'));
+  const t = textOnly(part);
+  const date = t.match(/Last updated:\s*(.+?(?:am|pm))/i)?.[1];
+  const conditions = t.match(/Conditions\s+(.+?)(?:Additional Information|Last updated:)/i)?.[1]?.trim();
+  const rentals = t.match(/Rentals\s+(.+?)\s+Snowfall/i)?.[1]?.trim();
+  const snowfall = t.match(/Snowfall\s+(.+?)\s+Conditions/i)?.[1]?.trim();
+  if (!date || !conditions || !reportDate(date)) throw new Error('Ski report format changed');
+  // Park hours, rental availability and base depth do not establish Nordic trail opening.
+  const status = /(?:ski|nordic) trails?\s+(?:are\s+)?closed/i.test(t) ? 'Closed' : /(?:ski|nordic) trails?\s+(?:are\s+)?open/i.test(t) ? 'Open' : 'Unknown';
+  return { reportedAt: reportDate(date), reportLabel: date, reportedStatus: status, summary: conditions.slice(0, 240), snowfall: snowfall?.slice(0, 160), rentals: rentals?.slice(0, 160) };
 }
-function markerIcon(id,active){const n=places.findIndex(p=>p.id===id)+1;return window.L.divIcon({html:`<span class="marker-label ${active?'marker-selected':''}">${n}</span>`,className:'nordic-marker',iconSize:[30,30],iconAnchor:[15,15]});}
-function initMap(){
-  if(!window.L){$('map').innerHTML='<p class="map-loading">Map could not load. Select a place in the table; its location link still works.</p>';return;}
-  $('map').innerHTML='';map=window.L.map('map',{scrollWheelZoom:false}).setView([42.61,-76.23],9);
-  map.attributionControl.setPrefix(false);
-  window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:16,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
-  places.forEach(p=>{markers[p.id]=window.L.marker([p.lat,p.lon],{icon:markerIcon(p.id,p.id===selected),title:p.name,alt:p.name}).addTo(map).bindPopup(esc(p.name)).on('click',()=>selectPlace(p.id));});
-  window.L.circleMarker([ithaca.lat,ithaca.lon],{radius:5,color:'#183c36',fillColor:'white',fillOpacity:1}).addTo(map).bindTooltip('Ithaca');
-  map.fitBounds(places.map(p=>[p.lat,p.lon]).concat([[42.443,-76.501]]),{padding:[38,38]});
-  // Place details can change the map's height when local observations or cameras are shown.
-  new ResizeObserver(()=>map.invalidateSize({pan:false})).observe($('map'));
+export function parseGreek(raw) {
+  const t = textOnly(raw);
+  const date = t.match(/Last Update\s*:\s*(.+?)\s*Base Depth:/i)?.[1];
+  const base = t.match(/Base Depth:\s*(.+?)\s*New Snow/i)?.[1];
+  const surface = t.match(/Surface Conditions:\s*(.+?)\s*Air Temperature/i)?.[1];
+  if (!date || !base || !surface || !reportDate(date)) throw new Error('Nordic report format changed');
+  const status = /ALL TRAILS CLOSED/i.test(t) ? 'Closed' : /ALL TRAILS OPEN/i.test(t) ? 'Open' : 'Unknown';
+  return { reportedAt: reportDate(date), reportLabel: date, reportedStatus: status, summary: `Base ${base.trim()}; surface ${surface.trim()}.`, rentals: 'See the Nordic page for current rental hours.' };
 }
-async function load(){
-  $('refresh').disabled=true;
-  try{const r=await fetch('./data/conditions.json',{cache:'no-store'});if(!r.ok)throw Error('Snapshot unavailable');data=await r.json();render();}
-  catch{if(!data.attemptedAt){data={};render();}$('updated').textContent='Could not update the view. Last known data and source links remain visible.';}
-  finally{$('refresh').disabled=false;}
+export function parseOsceola(raw) {
+  const text = textOnly(raw), date = text.match(/Current Date:\s*(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})\b/i);
+  if (!date) throw new Error('Osceola report date missing');
+  const year = date[3].length === 2 ? 2000 + Number(date[3]) : Number(date[3]);
+  const month = Number(date[1]), day = Number(date[2]);
+  const reportDay = `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+  if (month<1 || month>12 || day<1 || day>31 || new Date(reportDay).toISOString().slice(0,10)!==reportDay) throw new Error('Invalid Osceola date');
+  const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const reportedAt = reportDate(`${months[month-1]} ${day}, ${year} 12:00am`);
+  const trails = text.slice(date.index).match(/Trails:\s*(.+?)(?:Daytime high:|New Snow:|Looking forward|Contact:)/i)?.[1]?.trim();
+  const table = raw.slice(raw.indexOf('Current Date')).match(/<table\b[^>]*>[\s\S]*?<\/table>/i)?.[0];
+  const rows = [...(table || '').matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map(m=>[...m[1].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(c=>textOnly(c[1])));
+  const surface=rows.find(r=>/^Surface:/i.test(r[0]))?.[1];
+  const groomed=rows.flat().find(c=>/^KM XC Groomed:/i.test(c))?.match(/:\s*([\d.]+)/)?.[1];
+  if (!trails) throw new Error('Osceola trail report missing');
+  const status=/^(?:all\s+)?trails?\s+(?:are\s+)?closed\b|^closed\b/i.test(trails)?'Closed':/^(?:all\s+)?trails?\s+(?:are\s+)?open\b|^open\b/i.test(trails)?'Open':'Unknown';
+  return { reportedAt, reportDay, dateOnly:true, reportLabel:date[0], reportedStatus:status, summary:`${trails.slice(0,160)}${surface?`; surface ${surface.slice(0,70)}`:''}${groomed?`; groomed ${groomed} km`:''}.` };
 }
-async function loadVisits(){try{const r=await fetch('./data/visits.json',{cache:'no-store'});if(!r.ok)throw Error();const visits=await r.json();if(visits.length)$('visits').innerHTML=visits.map(v=>`<article class="visit">${v.photo&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v.photo)?`<img src="${v.photo}" alt="${esc(v.place)} on ${esc(v.date)}" loading="lazy">`:''}<div class="visit-body"><small>${esc(v.date)}</small><h3>${esc(places.find(p=>p.id===v.place)?.name||v.place)}</h3><p>${esc(v.text)}</p></div></article>`).join('');}catch{$('visits').innerHTML='<p class="error">Published notes could not be loaded. Please try again later.</p>';}}
-$('refresh').onclick=load;
-$('compose').onclick=()=>$('note-dialog').showModal();
-$('close-dialog').onclick=()=>$('note-dialog').close();
-$('note-place').innerHTML=places.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
-const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-$('note-form').elements.date.value=today;
-$('note-form').elements.date.max=today;
-$('photo').onchange=async()=>{
-  photo=null;$('photo-preview').hidden=true;$('note-error').textContent='';const f=$('photo').files[0];if(!f)return;
-  if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>5*1024*1024){$('note-error').textContent='Choose a JPEG, PNG or WebP photo under 5 MB.';$('photo').value='';return;}
-  try{const bitmap=await createImageBitmap(f);const canvas=document.createElement('canvas');const ratio=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));canvas.width=Math.round(bitmap.width*ratio);canvas.height=Math.round(bitmap.height*ratio);canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);photo=canvas.toDataURL('image/jpeg',.85);bitmap.close();$('photo-preview').src=photo;$('photo-preview').hidden=false;}catch{$('note-error').textContent='This image could not be read. Please choose another photo.';$('photo').value='';}
-};
-$('note-form').onsubmit=e=>{e.preventDefault();if($('photo').files.length&&!photo){$('note-error').textContent='Wait for the photo preview or choose another photo.';return;}const f=new FormData(e.target),entry={id:crypto.randomUUID(),place:f.get('place'),date:f.get('date'),text:f.get('text').trim(),photo};if(!entry.text)return;const blob=new Blob([JSON.stringify(entry,null,2)+'\n'],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`${entry.date}-${entry.place}-${entry.id.slice(0,8)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('note-error').textContent='Visit exported. Add the JSON file to content/visits/ in the repository to publish it. It is not online yet.';};
-await Promise.all([load(),loadVisits()]);
-if(document.readyState==='complete')initMap();else window.addEventListener('load',initMap,{once:true});
-setInterval(()=>{if(data.attemptedAt)render();},60000);
+export function parseBristol(raw) {
+  const text=textOnly(raw), date=text.match(/Last Updated:\s*(.+?(?:am|pm))/i)?.[1];
+  const heading=raw.search(/Nordic\s*\/\s*Cross-Country/i);
+  if (heading<0 || !date || !reportDate(date)) throw new Error('Bristol Nordic heading or page timestamp missing');
+  const table=raw.slice(heading).match(/<table\b[^>]*>[\s\S]*?<\/table>/i)?.[0];
+  const trails=[...(table||'').matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map(m=>[...m[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(c=>textOnly(c[1]))).filter(c=>/^(Aries|Gemini)$/i.test(c[0])).map(c=>({name:c[0],status:c[1].toUpperCase(),surface:c[2]||null}));
+  if (trails.length!==2 || trails.some(t=>!['OPEN','CLOSED'].includes(t.status))) throw new Error('Bristol Nordic rows missing or changed');
+  const opened=trails.filter(t=>t.status==='OPEN').length;
+  return { reportedAt:reportDate(date), timestampScope:'page', reportLabel:date, reportedStatus:opened===2?'Open':opened===0?'Closed':'Partial', summary:trails.map(t=>`${t.name}: ${t.status.toLowerCase()}${t.surface?' ('+t.surface+')':''}`).join('; ')+'.', trails };
+}
+function tagAttributes(html,tag) {
+  const opening=html.match(new RegExp('<'+tag+'\\b[^>]*>','i'))?.[0] || '';
+  return Object.fromEntries([...opening.matchAll(/([\w:-]+)\s*=\s*(["'])(.*?)\2/g)].map(m=>[m[1],m[3]]));
+}
+export function parseHammondPws(raw) {
+  const status=tagAttributes(raw,'pws-status'), temp=tagAttributes(raw,'temp-widget-view');
+  const wind=tagAttributes(raw,'wind-widget-view'), rain=tagAttributes(raw,'rain-widget-view'), humidity=tagAttributes(raw,'humidity-widget-view');
+  if (status['data-pws-id']!=='KNYCAROL6' || temp['data-pws-id']!=='KNYCAROL6') throw new Error('Unexpected PWS station');
+  const timestamp=Date.parse(status['data-obs-time-utc']);
+  if (!Number.isFinite(timestamp)) throw new Error('PWS observation time missing');
+  if (!['e','m'].includes(temp['data-unit'])) throw new Error('PWS temperature unit missing');
+  const value=s=>s!=null && s.trim()!=='' && Number.isFinite(Number(s))?Number(s):null;
+  const temperature=value(temp['data-temp']);
+  const speed=value(wind['data-wind-speed']), precip=value(rain['data-precip-total']);
+  const coords=tagAttributes(raw,'wundermap-view');
+  return { observedAt:new Date(timestamp).toISOString(), temperature:temperature==null?null:temp['data-unit']==='e'?(temperature-32)*5/9:temperature, windSpeed:speed==null?null:wind['data-unit']==='e'?speed*1.609344:wind['data-unit']==='m'?speed:null, precipitationToday:precip==null?null:rain['data-unit']==='e'?precip*25.4:rain['data-unit']==='m'?precip:null, humidity:value(humidity['data-humidity']), sensorStatus:status['data-status']||'unknown', description:'Hammond Hill · Canaan Institute personal weather station', source:pwsSource, coords:[value(coords['data-longitude']),value(coords['data-latitude'])] };
+}
+export function reportState(report, now = Date.now()) {
+  if (!report) return { status: 'Unknown', stale: true, label: 'No daily report' };
+  const age = now - Date.parse(report.reportedAt);
+  const stale = !Number.isFinite(age) || age < -3600000 || age > 36 * 3600000;
+  return { status: stale || report.fetchError ? 'Unknown' : report.reportedStatus, stale, label: report.fetchError ? 'Fetch failed · last known report' : stale ? 'Outdated report' : 'Official report' };
+}
+export function trend(weather, now = Date.now()) {
+  const insufficient = { label: 'Not enough information', reason: 'A recent, complete point forecast is needed.' };
+  if (!weather || !Number.isFinite(Date.parse(weather.fetchedAt)) || now - Date.parse(weather.fetchedAt) > 14 * 3600000 || weather.fetchError) return insufficient;
+  const h = weather.hourly;
+  const rows = h?.time?.map((t, i) => ({ time: t * 1000, temp: h.temperature_2m?.[i], snow: h.snowfall?.[i], rain: h.rain?.[i], depth: h.snow_depth?.[i] })).filter(r => r.time >= now && r.time < now + 48 * 3600000);
+  if (!rows || rows.length < 44 || rows.some(r => [r.temp,r.snow,r.rain,r.depth].some(v => !Number.isFinite(v)))) return insufficient;
+  const snow = rows.reduce((s,r) => s+r.snow,0), rain = rows.reduce((s,r) => s+r.rain,0), warm = rows.filter(r => r.temp > 2).length;
+  const freeze = rows.some((r,i) => r.temp < -1 && rows.slice(0,i).some(p => p.temp > 1));
+  const metrics = `${snow.toFixed(1)} cm snow · ${rain.toFixed(1)} mm rain`;
+  if (rain >= 2 || warm >= 8) return { label: 'Worsening', reason: `${metrics}. Rain or prolonged warmth may reduce cover.${freeze ? ' Refreezing may leave an icy surface.' : ''}` };
+  if (snow >= 3 && rows.at(-1).depth >= rows[0].depth && warm < 4) return { label: 'Improving', reason: `${metrics}. New snow and cold favor cover.` };
+  if (rows[0].depth < 0.02 && snow < 3) return { label: 'Limited snow', reason: `${metrics}. Little modeled snow cover.` };
+  return { label: 'Steady', reason: `${metrics}. No major weather-driven change.${freeze ? ' A thaw followed by freezing may create crust.' : ''}` };
+}
+export function describeWeather(code) {
+  if (code == null) return 'Unavailable';
+  if (code === 0) return 'Clear'; if (code <= 3) return 'Partly cloudy'; if (code <= 48) return 'Fog'; if (code <= 57) return 'Drizzle'; if (code <= 67) return 'Rain'; if (code <= 77) return 'Snow'; if (code <= 82) return 'Rain showers'; if (code <= 86) return 'Snow showers'; return 'Thunderstorms';
+}
+export function isGitHubPhoto(value) {
+  if (typeof value !== 'string' || value.length > 2048) return false;
+  try {
+    const u = new URL(value);
+    if (u.protocol !== 'https:' || u.username || u.password || u.port || u.search || u.hash) return false;
+    return (u.hostname === 'github.com' && /^\/user-attachments\/assets\/[a-f0-9-]{36}$/i.test(u.pathname)) ||
+      (u.hostname === 'user-images.githubusercontent.com' && /^\/\d+\/[\w.-]+\.(?:png|jpe?g|webp|gif)$/i.test(u.pathname));
+  } catch { return false; }
+}
+export function isVisitPhoto(value) {
+  return isGitHubPhoto(value) || (typeof value === 'string' && value.length <= 6*1024*1024 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value));
+}
+export function validateVisit(v, now = Date.now()) {
+  const today = new Intl.DateTimeFormat('en-CA', {timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(now));
+  if (!v || typeof v.id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/.test(v.id)) throw Error('Invalid visit ID.');
+  if (typeof v.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v.date) || !Number.isFinite(Date.parse(v.date)) || new Date(v.date).toISOString().slice(0,10) !== v.date || v.date > today) throw Error('Use a valid visit date in YYYY-MM-DD format, no later than today (Eastern Time).');
+  if (!places.some(p => p.id === v.place)) throw Error('Choose a place from the list.');
+  if (typeof v.text !== 'string' || !v.text.trim() || v.text.length > 6000) throw Error('Enter a note between 1 and 6,000 characters.');
+  if (v.photo && !isVisitPhoto(v.photo)) throw Error('Use one photo uploaded to GitHub.');
+  if (v.author != null && (typeof v.author !== 'string' || !/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(v.author))) throw Error('Invalid GitHub author.');
+  if (v.source != null && (typeof v.source !== 'string' || !/^https:\/\/github\.com\/dyjin2\/ithaca-nordic\/issues\/[1-9]\d*$/.test(v.source))) throw Error('Invalid submission source.');
+  return v;
+}
