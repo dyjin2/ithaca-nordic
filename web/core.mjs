@@ -128,7 +128,7 @@ export function trend(weather, now = Date.now()) {
   const metrics = `${snow.toFixed(1)} cm snow · ${rain.toFixed(1)} mm rain`;
   if (rain >= 2 || warm >= 8) return { label: 'Worsening', reason: `${metrics}. Rain or prolonged warmth may reduce cover.${freeze ? ' Refreezing may leave an icy surface.' : ''}` };
   if (snow >= 3 && rows.at(-1).depth >= rows[0].depth && warm < 4) return { label: 'Improving', reason: `${metrics}. New snow and cold favor cover.` };
-  if (rows[0].depth < 0.02 && snow < 3) return { label: 'Not enough information', reason: `${metrics}. Little modeled snow cover.` };
+  if (rows[0].depth < 0.02 && snow < 3) return { label: 'Limited snow', reason: `${metrics}. Little modeled snow cover.` };
   return { label: 'Steady', reason: `${metrics}. No major weather-driven change.${freeze ? ' A thaw followed by freezing may create crust.' : ''}` };
 }
 export function describeWeather(code) {
