@@ -40,7 +40,7 @@ function render() {
 }
 function selectPlace(id,pan=false){
   selected=id;const p=places.find(p=>p.id===id),r=data.reports?.[id],s=reportState(r?.reportedAt?r:null);
-  $('place-detail').innerHTML=`<p class="eyebrow">${esc(p.area)}</p><h3>${esc(p.name)}</h3><p>${esc(p.kind)} · ${Math.round(p.distanceKm)} km from Ithaca</p><p>${esc(p.detail)}</p>${localObservation(p)}<span class="badge ${s.status.toLowerCase()}">Nordic: ${s.status==='Unknown'?'unknown today':s.status.toLowerCase()}</span><a href="${p.source}" target="_blank" rel="noopener">Visit official website</a>${p.info?`<a href="${p.info}" target="_blank" rel="noopener">Trail information</a>`:''}<a href="https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=14/${p.lat}/${p.lon}" target="_blank" rel="noopener">View location</a>${cameraLinks(p)}`;
+  $('place-detail').innerHTML=`<p class="eyebrow">${esc(p.area)}</p><h3>${esc(p.name)}</h3><p>${esc(p.kind)} · ${Math.round(p.distanceKm)} km from Ithaca</p><p>${esc(p.detail)}</p>${localObservation(p)}<span class="badge ${s.status.toLowerCase()}">Nordic: ${s.status==='Unknown'?'unknown today':s.status.toLowerCase()}</span><a href="${p.source}" target="_blank" rel="noopener">Visit official website</a>${p.info?`<a href="${p.info}" target="_blank" rel="noopener">Trail information</a>`:''}<a href="https://www.google.com/maps/search/?api=1&amp;query=${p.lat}%2C${p.lon}" target="_blank" rel="noopener">View location</a>${cameraLinks(p)}`;
   document.querySelectorAll('tbody tr').forEach(row=>row.classList.toggle('selected',row.id==='row-'+id));
   if(map){Object.entries(markers).forEach(([key,m])=>m.setIcon(markerIcon(key,key===id)));if(pan){map.panTo([p.lat,p.lon]);markers[id].openPopup();}}
 }
