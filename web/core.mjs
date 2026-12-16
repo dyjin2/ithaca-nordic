@@ -135,3 +135,26 @@ export function describeWeather(code) {
   if (code == null) return 'Unavailable';
   if (code === 0) return 'Clear'; if (code <= 3) return 'Partly cloudy'; if (code <= 48) return 'Fog'; if (code <= 57) return 'Drizzle'; if (code <= 67) return 'Rain'; if (code <= 77) return 'Snow'; if (code <= 82) return 'Rain showers'; if (code <= 86) return 'Snow showers'; return 'Thunderstorms';
 }
+export function isGitHubPhoto(value) {
+  if (typeof value !== 'string' || value.length > 2048) return false;
+  try {
+    const u = new URL(value);
+    if (u.protocol !== 'https:' || u.username || u.password || u.port || u.search || u.hash) return false;
+    return (u.hostname === 'github.com' && /^\/user-attachments\/assets\/[a-f0-9-]{36}$/i.test(u.pathname)) ||
+      (u.hostname === 'user-images.githubusercontent.com' && /^\/\d+\/[\w.-]+\.(?:png|jpe?g|webp|gif)$/i.test(u.pathname));
+  } catch { return false; }
+}
+export function isVisitPhoto(value) {
+  return isGitHubPhoto(value) || (typeof value === 'string' && value.length <= 6*1024*1024 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value));
+}
+export function validateVisit(v, now = Date.now()) {
+  const today = new Intl.DateTimeFormat('en-CA', {timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(now));
+  if (!v || typeof v.id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/.test(v.id)) throw Error('Invalid visit ID.');
+  if (typeof v.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v.date) || !Number.isFinite(Date.parse(v.date)) || new Date(v.date).toISOString().slice(0,10) !== v.date || v.date > today) throw Error('Use a valid visit date in YYYY-MM-DD format, no later than today (Eastern Time).');
+  if (!places.some(p => p.id === v.place)) throw Error('Choose a place from the list.');
+  if (typeof v.text !== 'string' || !v.text.trim() || v.text.length > 6000) throw Error('Enter a note between 1 and 6,000 characters.');
+  if (v.photo && !isVisitPhoto(v.photo)) throw Error('Use one photo uploaded to GitHub.');
+  if (v.author != null && (typeof v.author !== 'string' || !/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(v.author))) throw Error('Invalid GitHub author.');
+  if (v.source != null && (typeof v.source !== 'string' || !/^https:\/\/github\.com\/dyjin2\/ithaca-nordic\/issues\/[1-9]\d*$/.test(v.source))) throw Error('Invalid submission source.');
+  return v;
+}
