@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { places, isGitHubPhoto, validateVisit } from '../web/core.mjs';
+import { places, isGitHubPhoto, validateVisit, visitPhotos, visitPlaceName, maxVisitPhotos } from '../web/core.mjs';
 
 const marker = '<!-- ithaca-nordic-field-note -->';
 export function parseSubmission(issue, now = Date.now()) {
@@ -8,23 +8,23 @@ export function parseSubmission(issue, now = Date.now()) {
   if (!issue.user?.login) throw Error('A GitHub contributor is required.');
   const body = (issue.body || '').replace(/\r\n/g, '\n');
   if (body.length > 20000) throw Error('Keep the submission under 20,000 characters.');
-  const headings = [...body.matchAll(/^### (Place|Visit date|Notes|Photo)\s*$/gm)];
+  const headings = [...body.matchAll(/^### (Place|Visit date|Notes|Photos?)\s*$/gm)];
   const fields = {};
   for (let i = 0; i < headings.length; i++) {
-    const h = headings[i], name = h[1];
+    const h = headings[i], name = h[1] === 'Photos' ? 'Photo' : h[1];
     if (name in fields) throw Error('Keep one section each for Place, Visit date, Notes and Photo.');
     fields[name] = body.slice(h.index + h[0].length, headings[i+1]?.index ?? body.length).trim();
   }
   const place = places.find(p => p.name === fields.Place);
   const text = fields.Notes;
   if (!text || text === '_No response_') throw Error('Please add your visit notes.');
-  let photo = null;
+  let photos = [];
   if (fields.Photo && fields.Photo !== '_No response_') {
-    const images = [...fields.Photo.matchAll(/!\[[^\]]*\]\((https:\/\/[^\s)]+)\)|<img\b[^>]*\bsrc=["'](https:\/\/[^"']+)["'][^>]*>/gi)].map(m => m[1] || m[2]);
-    if (images.length !== 1 || !isGitHubPhoto(images[0])) throw Error('Upload one photo in the Photo box using GitHub drag-and-drop, or leave it empty.');
-    photo = images[0];
+    const images = [...fields.Photo.matchAll(/https:\/\/[^\s"'<>()[\]]+/g)].map(m => m[0]);
+    if (!images.length || images.length > maxVisitPhotos || images.some(p => !isGitHubPhoto(p))) throw Error('Upload up to '+maxVisitPhotos+' photos in the Photos box, or leave it empty.');
+    photos = images;
   }
-  return validateVisit({ id:'github-issue-'+issue.number, place:place?.id, date:fields['Visit date'], text, photo, author:issue.user?.login, source:'https://github.com/dyjin2/ithaca-nordic/issues/'+issue.number }, now);
+  return validateVisit({ id:'github-issue-'+issue.number, place:fields.Place === 'Other' ? 'other' : place?.id, date:fields['Visit date'], text, photos, author:issue.user?.login, source:'https://github.com/dyjin2/ithaca-nordic/issues/'+issue.number }, now);
 }
 
 function fenced(text) {
@@ -33,11 +33,11 @@ function fenced(text) {
   return fence+'text\n'+text+'\n'+fence;
 }
 export function reviewBody(visit, number) {
-  const place = places.find(p => p.id === visit.place).name;
+  const place = visitPlaceName(visit);
   return ['A field note is ready for review. Merge this PR to publish it on Ithaca Nordic.',
     '**Place:** '+place, '**Visit date:** '+visit.date, '**Contributor:** @'+visit.author,
-    '### Note', fenced(visit.text), ...(visit.photo ? ['### Photo', '![Visit photo]('+visit.photo+')'] : []),
-    'Validated: known place, valid date, note length and GitHub photo link.',
+    '### Note', fenced(visit.text), ...visitPhotos(visit).flatMap((photo,i) => ['### Photo '+(i+1), '![Visit photo '+(i+1)+']('+photo+')']),
+    'Validated: place selection, visit date, note length and GitHub photo links.',
     'Closes #'+number].join('\n\n');
 }
 
@@ -80,7 +80,7 @@ export async function processSubmission({issue, api, repository, defaultBranch='
     const result = await api('PUT', 'contents/'+path, {message:'Prepare field note from issue #'+issue.number, content, branch, ...(existing?.sha ? {sha:existing.sha} : {})});
     commit = result.commit.sha;
   }
-  const title = 'Field note: '+places.find(p=>p.id===visit.place).name+' · '+visit.date;
+  const title = 'Field note: '+visitPlaceName(visit)+' · '+visit.date;
   const body = reviewBody(visit, issue.number);
   let pr;
   try {
