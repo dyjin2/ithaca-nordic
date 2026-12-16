@@ -68,11 +68,16 @@ test('PR permission failures can be retried; closed reviews are never recreated'
   s.pulls[0].merged_at='2026-12-16T18:01:00Z';assert.equal((await run(api)).status,'published');assert.equal(s.writes,1);
 });
 test('ignores unrelated, closed and bot submissions',async()=>{
-  const {s,api}=mockAPI();for(const i of [issue({state:'closed'}),issue({title:'Question'}),issue({pull_request:{}}),issue({user:{login:'robot',type:'Bot'}})])assert.equal((await run(api,i)).status,'ignored');
+  const {s,api}=mockAPI();for(const i of [issue({state:'closed'}),issue({title:'Question',body:'How is skiing?'}),issue({pull_request:{}}),issue({user:{login:'robot',type:'Bot'}})])assert.equal((await run(api,i)).status,'ignored');
   assert.equal(s.calls.length,0);
 });
 test('workflow authentication stays at the GitHub API endpoint',async()=>{
   const calls=[];const api=githubAPI('dyjin2/ithaca-nordic','test-token',async(url,options)=>{calls.push({url,options});return {ok:true,status:200,json:async()=>({ok:true})};});
   await api('GET','issues/12');assert.equal(calls[0].url,'https://api.github.com/repos/dyjin2/ithaca-nordic/issues/12');assert.equal(calls[0].options.headers.Authorization,'Bearer test-token');
   assert.throws(()=>githubAPI('bad/repo/../../','test-token'));
+});
+test('custom titles still process structured field note submissions',async()=>{
+  const {s,api}=mockAPI();
+  assert.equal((await run(api,issue({title:'Finger crossed for this year~'}))).status,'created');
+  assert.equal(s.pulls.length,1);
 });
