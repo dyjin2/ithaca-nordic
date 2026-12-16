@@ -1,10 +1,16 @@
 import { mkdir, cp, readdir, readFile, writeFile, rm } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { places } from '../web/core.mjs';
 const root = new URL('../', import.meta.url), dist = new URL('dist/',root);
 // Only remove the known generated build directory within this project.
 await rm(dist,{recursive:true,force:true});
 await mkdir(dist,{recursive:true});
-for (const f of ['index.html','app.mjs','core.mjs','style.css']) await cp(new URL('web/'+f,root),new URL(f,dist));
+const version = content => createHash('sha256').update(content).digest('hex').slice(0,12);
+const core = await readFile(new URL('web/core.mjs',root),'utf8');
+const style = await readFile(new URL('web/style.css',root),'utf8');
+const app = (await readFile(new URL('web/app.mjs',root),'utf8')).replace("'./core.mjs'", "'./core.mjs?v="+version(core)+"'");
+const html = (await readFile(new URL('web/index.html',root),'utf8')).replace('./app.mjs', './app.mjs?v='+version(app)).replace('./style.css','./style.css?v='+version(style));
+for (const [file,content] of Object.entries({'core.mjs':core,'app.mjs':app,'style.css':style,'index.html':html})) await writeFile(new URL(file,dist),content);
 await mkdir(new URL('data/',dist),{recursive:true});
 await cp(new URL('data/conditions.json',root),new URL('data/conditions.json',dist));
 const visits=[];
