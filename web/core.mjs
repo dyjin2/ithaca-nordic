@@ -147,13 +147,22 @@ export function isGitHubPhoto(value) {
 export function isVisitPhoto(value) {
   return isGitHubPhoto(value) || (typeof value === 'string' && value.length <= 6*1024*1024 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value));
 }
+export const maxVisitPhotos = 10;
+export function visitPhotos(v) {
+  return Array.isArray(v.photos) ? v.photos : v.photo ? [v.photo] : [];
+}
+export function visitPlaceName(v) {
+  return v.place === 'other' ? v.placeName || 'Other trail' : places.find(p => p.id === v.place)?.name || 'Other trail';
+}
 export function validateVisit(v, now = Date.now()) {
   const today = new Intl.DateTimeFormat('en-CA', {timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(now));
   if (!v || typeof v.id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/.test(v.id)) throw Error('Invalid visit ID.');
   if (typeof v.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v.date) || !Number.isFinite(Date.parse(v.date)) || new Date(v.date).toISOString().slice(0,10) !== v.date || v.date > today) throw Error('Use a valid visit date in YYYY-MM-DD format, no later than today (Eastern Time).');
-  if (!places.some(p => p.id === v.place)) throw Error('Choose a place from the list.');
+  if (v.place !== 'other' && !places.some(p => p.id === v.place)) throw Error('Choose a place from the list.');
   if (typeof v.text !== 'string' || !v.text.trim() || v.text.length > 6000) throw Error('Enter a note between 1 and 6,000 characters.');
-  if (v.photo && !isVisitPhoto(v.photo)) throw Error('Use one photo uploaded to GitHub.');
+  if (v.photo && !isVisitPhoto(v.photo)) throw Error('Use photos uploaded to GitHub.');
+  if (v.photos != null && (!Array.isArray(v.photos) || v.photos.length > maxVisitPhotos || v.photos.some(p => !isVisitPhoto(p)))) throw Error('Use up to '+maxVisitPhotos+' photos uploaded to GitHub.');
+  if (v.placeName != null && (typeof v.placeName !== 'string' || !v.placeName.trim() || v.placeName.length > 120)) throw Error('Use a trail name of 1 to 120 characters.');
   if (v.author != null && (typeof v.author !== 'string' || !/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(v.author))) throw Error('Invalid GitHub author.');
   if (v.source != null && (typeof v.source !== 'string' || !/^https:\/\/github\.com\/dyjin2\/ithaca-nordic\/issues\/[1-9]\d*$/.test(v.source))) throw Error('Invalid submission source.');
   return v;
