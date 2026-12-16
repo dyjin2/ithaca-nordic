@@ -9,22 +9,22 @@ export const places = [
   { id: 'signal-tower', name: 'Signal Tower Road', area: 'Dryden · Yellow Barn', lat: 42.469571, lon: -76.333342, kind: 'Natural-snow forest trails', source: 'https://dec.ny.gov/places/yellow-barn-state-forest', info: 'https://hiiker.app/hikes/new-york/tompkins-county/signal-tower-road-trail', detail: 'Signal Tower Road route in Yellow Barn State Forest. Natural snow; no official daily ski report connected. Marker: northern trail access near Tehan Road. Follow posted parking restrictions.' },
   { id: 'bear-swamp', name: 'Bear Swamp State Forest', area: 'Sempronius · Cayuga County', lat: 42.749104, lon: -76.318144, kind: 'Natural-snow forest trails', source: 'https://dec.ny.gov/places/bear-swamp-state-forest', detail: 'Multiple-use forest trails with red, yellow and blue loops. Natural snow; no official daily ski report connected. Marker: west entrance near Route 41A and Hartnett Road. Some sections are shared with snowmobiles.' },
   { id: 'highland', name: 'Highland Forest', area: 'Fabius', lat: 42.837201, lon: -75.923225, kind: 'Groomed & natural trails', source: 'https://onondagacountyparks.com/parks/highland-forest/', detail: 'County park Nordic trails. Check the ski report for grooming and rentals.' },
-  { id: 'greek', name: 'Greek Peak Nordic', area: 'Virgil · Hope Lake', lat: 42.51232, lon: -76.14759, kind: 'Groomed & natural trails', source: 'https://www.greekpeak.net/cross-country-skiing-snowshoeing/', webcamPage: 'https://www.greekpeak.net/ski-ride/webcams/', detail: 'Nordic trails behind Hope Lake Lodge and in Hope Lake Park. Resort webcams show the lodge, alpine base and snow stake; they do not confirm Nordic cover.' },
-  { id: 'hammond', name: 'Hammond Hill', area: 'Dryden', lat: 42.441586, lon: -76.289185, kind: 'Ungroomed forest trails', stationId: 'KNYCAROL6', source: 'https://dec.ny.gov/places/hammond-hill-state-forest', detail: 'Natural snow; no official daily ski report connected. Local weather: Canaan Institute PWS KNYCAROL6. The station measures local weather, not trail snow depth. Marker: Canaan Road access.' },
+  { id: 'greek', name: 'Greek Peak Nordic', area: 'Virgil · Hope Lake', lat: 42.51232, lon: -76.14759, kind: 'Groomed & natural trails', source: 'https://www.greekpeak.net/cross-country-skiing-snowshoeing/', webcamPage: 'https://www.greekpeak.net/ski-ride/webcams/', detail: 'Nordic trails behind Hope Lake Lodge and in Hope Lake Park.' },
+  { id: 'hammond', name: 'Hammond Hill', area: 'Dryden', lat: 42.441586, lon: -76.289185, kind: 'Ungroomed forest trails', stationId: 'KNYCAROL6', source: 'https://dec.ny.gov/places/hammond-hill-state-forest', detail: 'Natural snow; no official daily ski report connected. Local weather: Canaan Institute PWS KNYCAROL6. Marker: Canaan Road access.' },
   { id: 'osceola', name: 'Osceola Ski & Sport', area: 'Osceola · Tug Hill', lat: 43.50516, lon: -75.70026, kind: 'Groomed Nordic trails', source: 'https://skiosceola.com/trail-conditions/', webcamPage: 'https://www.northernchateau.com/w/webcam103.html', detail: 'Osceola Ski & Sport Resort, 1573 Osceola Road. The trail camera is linked from the official conditions page. This is distinct from Osceola Tug Hill XC Center.' },
-  { id: 'bristol', name: 'Bristol Mountain Nordic', area: 'Canandaigua · summit', lat: 42.743526, lon: -77.420191, kind: 'Groomed Nordic trails', source: 'https://www.bristolmountain.com/conditions/', info: 'https://www.bristolmountain.com/nordic-center/', webcamPage: 'https://www.bristolmountain.com/webcam/', detail: 'Summit Nordic Center, 5589 South Hill Road. Only Aries and Gemini Nordic rows are used. Resort webcams show alpine slopes, not the Nordic loops. Forecasts cannot account for grooming or snowmaking.' },
-].map(place => ({ ...place, distanceKm: distanceFromIthaca(place) })).sort((a, b) => a.distanceKm - b.distanceKm);
+  { id: 'bristol', name: 'Bristol Mountain Nordic', area: 'Canandaigua · summit', lat: 42.743526, lon: -77.420191, kind: 'Groomed Nordic trails', source: 'https://www.bristolmountain.com/conditions/', info: 'https://www.bristolmountain.com/nordic-center/', webcamPage: 'https://www.bristolmountain.com/webcam/', detail: 'Summit Nordic Center, 5589 South Hill Road. Nordic trails: Aries and Gemini.' },
+].map(place => ({ ...place, distanceKm: distanceFromIthaca(place) })).sort((a, b) => (a.id === 'hammond' ? -1 : b.id === 'hammond' ? 1 : a.distanceKm - b.distanceKm));
 export const pwsSource = 'https://www.wunderground.com/dashboard/pws/KNYCAROL6';
 // Links are published by the resort or linked directly from its official report.
 // A webcam is visual context only; no live-frame or freshness claim is made here.
 export const webcams = [
-  { place: 'greek', name: 'Hope Lake Lodge', url: 'https://www.youtube.com/watch?v=WK5nRpqGkd8', scope: 'Lodge view toward the resort; Nordic trail cover is not verified.' },
-  { place: 'greek', name: 'Base', url: 'https://www.youtube.com/watch?v=JWugDNXhOoA', scope: 'Alpine base; separate from Nordic trails.' },
-  { place: 'greek', name: 'Pow-Meter', url: 'https://www.youtube.com/watch?v=Cm0NAIS5z9o', scope: 'Resort snow stake; separate from Nordic trails.' },
-  { place: 'osceola', name: 'Trail camera', url: 'https://www.northernchateau.com/w/webcam103.html', scope: 'Northern Chateau camera linked by Osceola Ski & Sport. Check the image timestamp.' },
-  { place: 'bristol', name: 'Morning Star', url: 'https://www.bristolmountain.com/webcam/', scope: 'Alpine slope view; not a Nordic trail camera.' },
-  { place: 'bristol', name: 'Launching Pad', url: 'https://live6.brownrice.com/embed/bristolmountain2', scope: 'Resort alpine live feed; not a Nordic trail camera.' },
-  { place: 'bristol', name: 'Rocket', url: 'https://live6.brownrice.com/embed/bristolmountain1', scope: 'Resort alpine live feed; not a Nordic trail camera.' },
+  { place: 'greek', name: 'Hope Lake Lodge', url: 'https://www.youtube.com/watch?v=WK5nRpqGkd8', scope: 'Lodge view toward the resort.' },
+  { place: 'greek', name: 'Base', url: 'https://www.youtube.com/watch?v=JWugDNXhOoA', scope: 'Alpine base.' },
+  { place: 'greek', name: 'Pow-Meter', url: 'https://www.youtube.com/watch?v=Cm0NAIS5z9o', scope: 'Resort snow stake.' },
+  { place: 'osceola', name: 'Trail camera', url: 'https://www.northernchateau.com/w/webcam103.html', scope: 'Nordic trail view · Northern Chateau.' },
+  { place: 'bristol', name: 'Morning Star', url: 'https://www.bristolmountain.com/webcam/', scope: 'Alpine slope view.' },
+  { place: 'bristol', name: 'Launching Pad', url: 'https://live6.brownrice.com/embed/bristolmountain2', scope: 'Alpine area live feed.' },
+  { place: 'bristol', name: 'Rocket', url: 'https://live6.brownrice.com/embed/bristolmountain1', scope: 'Alpine area live feed.' },
 ].sort((a, b) => places.findIndex(p => p.id === a.place) - places.findIndex(p => p.id === b.place));
 export function textOnly(html) {
   return html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '').replace(/<[^>]*>/g, ' ').replace(/&(?:nbsp|#160);/g, ' ').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&amp;/g, '&').replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/\s+/g, ' ').trim();
@@ -127,9 +127,9 @@ export function trend(weather, now = Date.now()) {
   const freeze = rows.some((r,i) => r.temp < -1 && rows.slice(0,i).some(p => p.temp > 1));
   const metrics = `${snow.toFixed(1)} cm snow · ${rain.toFixed(1)} mm rain`;
   if (rain >= 2 || warm >= 8) return { label: 'Worsening', reason: `${metrics}. Rain or prolonged warmth may reduce cover.${freeze ? ' Refreezing may leave an icy surface.' : ''}` };
-  if (snow >= 3 && rows.at(-1).depth >= rows[0].depth && warm < 4) return { label: 'Improving', reason: `${metrics}. New snow and cold favor cover; a skiable base is not confirmed.` };
-  if (rows[0].depth < 0.02 && snow < 3) return { label: 'Not enough information', reason: `${metrics}. Little modeled cover; no trail base measurement.` };
-  return { label: 'Steady', reason: `${metrics}. No major weather-driven change.${freeze ? ' A thaw followed by freezing may create crust.' : ''} Trail cover is unverified.` };
+  if (snow >= 3 && rows.at(-1).depth >= rows[0].depth && warm < 4) return { label: 'Improving', reason: `${metrics}. New snow and cold favor cover.` };
+  if (rows[0].depth < 0.02 && snow < 3) return { label: 'Not enough information', reason: `${metrics}. Little modeled snow cover.` };
+  return { label: 'Steady', reason: `${metrics}. No major weather-driven change.${freeze ? ' A thaw followed by freezing may create crust.' : ''}` };
 }
 export function describeWeather(code) {
   if (code == null) return 'Unavailable';
