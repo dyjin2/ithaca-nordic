@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   prepare:
-    if: github.event_name == 'workflow_dispatch' || (startsWith(github.event.issue.title, '[Field note]') && !github.event.issue.pull_request)
+    if: github.event_name == 'workflow_dispatch' || (!github.event.issue.pull_request && (startsWith(github.event.issue.title, '[Field note]') || (contains(github.event.issue.body, '### Place') && contains(github.event.issue.body, '### Visit date') && contains(github.event.issue.body, '### Notes'))))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
