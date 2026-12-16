@@ -1,4 +1,4 @@
-import { ithaca, places, webcams, pwsSource, reportState, trend, describeWeather, isVisitPhoto } from './core.mjs';
+import { ithaca, places, webcams, pwsSource, reportState, trend, describeWeather, isVisitPhoto, visitPhotos, visitPlaceName } from './core.mjs';
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const time = value => { const d=new Date(typeof value==='number'?value*1000:value); return Number.isFinite(d.getTime()) ? new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(d) : 'Not available'; };
@@ -62,7 +62,51 @@ async function load(){
   catch{if(!data.attemptedAt){data={};render();}$('updated').textContent='Could not update the view. Last known data and source links remain visible.';}
   finally{$('refresh').disabled=false;}
 }
-async function loadVisits(){try{const r=await fetch('./data/visits.json',{cache:'no-store'});if(!r.ok)throw Error();const visits=await r.json();if(visits.length)$('visits').innerHTML=visits.map(v=>`<article class="visit">${v.photo&&isVisitPhoto(v.photo)?`<img src="${v.photo}" alt="${esc(v.place)} on ${esc(v.date)}" loading="lazy">`:''}<div class="visit-body"><small>${esc(v.date)}</small><h3>${esc(places.find(p=>p.id===v.place)?.name||v.place)}</h3><p>${esc(v.text)}</p>${v.author?`<small>By <a href="https://github.com/${esc(v.author)}" target="_blank" rel="noopener">@${esc(v.author)}</a></small>`:''}</div></article>`).join('');}catch{$('visits').innerHTML='<p class="error">Published notes could not be loaded. Please try again later.</p>';}}
+let publishedVisits=[], currentVisitPhotos=[], currentPhoto=0, noteOpener=null;
+async function loadVisits() {
+  try {
+    const r=await fetch('./data/visits.json',{cache:'no-store'});
+    if(!r.ok)throw Error();
+    publishedVisits=await r.json();
+    if(publishedVisits.length)$('visits').innerHTML=publishedVisits.map((v,i)=>{
+      const photos=visitPhotos(v).filter(isVisitPhoto), name=visitPlaceName(v);
+      return `<article class="visit" data-note="${i}">${photos.length?`<button class="visit-cover" type="button" aria-label="View photos from ${esc(name)}"><img src="${esc(photos[0])}" alt="${esc(name)} on ${esc(v.date)}" loading="lazy">${photos.length>1?`<span class="photo-count">${photos.length} photos</span>`:''}</button>`:''}<div class="visit-body"><small>${esc(v.date)}</small><h3><button type="button" class="visit-title">${esc(name)}</button></h3><p class="visit-excerpt">${esc(v.text)}</p><button type="button" class="visit-read">Read note</button>${v.author?`<small>By <a href="https://github.com/${esc(v.author)}" target="_blank" rel="noopener">@${esc(v.author)}</a></small>`:''}</div></article>`;
+    }).join('');
+  } catch { $('visits').innerHTML='<p class="error">Published notes could not be loaded. Please try again later.</p>'; }
+}
+function showVisit(index) {
+  const v=publishedVisits[index];if(!v)return;
+  noteOpener=document.activeElement;
+  $('visit-dialog-title').textContent=visitPlaceName(v);
+  $('visit-meta').innerHTML=`${esc(v.date)}${v.author?` · By <a href="https://github.com/${esc(v.author)}" target="_blank" rel="noopener">@${esc(v.author)}</a>`:''}`;
+  $('visit-text').textContent=v.text;
+  currentVisitPhotos=visitPhotos(v).filter(isVisitPhoto);currentPhoto=0;
+  $('visit-photos').hidden=!currentVisitPhotos.length;
+  showVisitPhoto();$('visit-dialog').showModal();
+}
+function showVisitPhoto() {
+  if(!currentVisitPhotos.length)return;
+  const src=currentVisitPhotos[currentPhoto];
+  $('visit-photo').hidden=false;$('visit-photo-error').hidden=true;
+  $('visit-photo').src=src;
+  $('visit-photo').alt=`${$('visit-dialog-title').textContent} · photo ${currentPhoto+1} of ${currentVisitPhotos.length}`;
+  $('visit-photo-original').href=src;
+  $('visit-photo-counter').textContent=`${currentPhoto+1} / ${currentVisitPhotos.length}`;
+  $('visit-photo-controls').hidden=currentVisitPhotos.length<2;
+  $('visit-photo-prev').disabled=currentPhoto===0;
+  $('visit-photo-next').disabled=currentPhoto===currentVisitPhotos.length-1;
+}
+function changeVisitPhoto(step) {
+  currentPhoto=Math.max(0,Math.min(currentVisitPhotos.length-1,currentPhoto+step));showVisitPhoto();
+}
+$('visits').onclick=e=>{if(e.target.closest('a'))return;const card=e.target.closest('[data-note]');if(card)showVisit(Number(card.dataset.note));};
+$('visit-close').onclick=()=>$('visit-dialog').close();
+$('visit-dialog').addEventListener('close',()=>noteOpener?.focus());
+$('visit-dialog').addEventListener('click',e=>{if(e.target!==$('visit-dialog'))return;const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();});
+$('visit-dialog').addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();changeVisitPhoto(1);}if(e.key==='ArrowLeft'){e.preventDefault();changeVisitPhoto(-1);}});
+$('visit-photo-prev').onclick=()=>changeVisitPhoto(-1);
+$('visit-photo-next').onclick=()=>changeVisitPhoto(1);
+$('visit-photo').onerror=()=>{$('visit-photo').hidden=true;$('visit-photo-error').hidden=false;};
 $('refresh').onclick=load;
 await Promise.all([load(),loadVisits()]);
 if(document.readyState==='complete')initMap();else window.addEventListener('load',initMap,{once:true});
