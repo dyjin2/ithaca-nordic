@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseSubmission, processSubmission, reviewBody, githubAPI } from '../scripts/prepare-field-note.mjs';
-import { isGitHubPhoto, validateVisit } from '../web/core.mjs';
+import { isGitHubPhoto, validateVisit, visitPhotos, visitPlaceName } from '../web/core.mjs';
 const now = Date.parse('2026-12-16T18:00:00Z');
 const photo = 'https://github.com/user-attachments/assets/12345678-1234-1234-1234-123456789abc';
 const body = (notes='Fresh tracks.',image='_No response_') => '### Place\n\nHammond Hill\n\n### Visit date\n\n2026-12-16\n\n### Notes\n\n'+notes+'\n\n### Photo\n\n'+image;
@@ -29,12 +29,12 @@ function mockAPI() {
 const run=(api,i=issue())=>processSubmission({api,issue:i,repository:'dyjin2/ithaca-nordic',now});
 test('normalizes a visit with attribution and a GitHub photo',()=>{
   const v=parseSubmission(issue({body:body('  Snow and tracks.  ','![Image]('+photo+')')}),now);
-  assert.equal(v.id,'github-issue-12');assert.equal(v.place,'hammond');assert.equal(v.text,'Snow and tracks.');assert.equal(v.photo,photo);assert.equal(v.author,'visitor');
+  assert.equal(v.id,'github-issue-12');assert.equal(v.place,'hammond');assert.equal(v.text,'Snow and tracks.');assert.deepEqual(v.photos,[photo]);assert.equal(v.author,'visitor');
   assert.equal(v.source,'https://github.com/dyjin2/ithaca-nordic/issues/12');
-  assert.equal(parseSubmission(issue({body:body('A note','<img width="100" src="'+photo+'" />')}),now).photo,photo);
+  assert.equal(parseSubmission(issue({body:body('A note','<img width="100" src="'+photo+'" />')}),now).photos[0],photo);
 });
 test('rejects impossible or future dates, unknown places, missing notes and unsafe photos',()=>{
-  for(const bad of [body().replace('2026-12-16','2026-02-30'),body().replace('2026-12-16','2026-12-17'),body().replace('Hammond Hill','../../main'),body('_No response_'),body('x'.repeat(6001)),body('A note','![Image](https://example.com/p.jpg)'),body('A note','![A]('+photo+') ![B]('+photo+')'),body()+'\n### Notes\nDuplicate'])assert.throws(()=>parseSubmission(issue({body:bad}),now));
+  for(const bad of [body().replace('2026-12-16','2026-02-30'),body().replace('2026-12-16','2026-12-17'),body().replace('Hammond Hill','../../main'),body('_No response_'),body('x'.repeat(6001)),body('A note','![Image](https://example.com/p.jpg)'),body('A note',Array(11).fill('![A]('+photo+')').join(' ')),body()+'\n### Notes\nDuplicate'])assert.throws(()=>parseSubmission(issue({body:bad}),now));
   for(const url of [photo+'?token=secret','https://github.com.evil.test/user-attachments/assets/12345678-1234-1234-1234-123456789abc','javascript:alert(1)','data:image/svg+xml;base64,abc'])assert.equal(isGitHubPhoto(url),false);
 });
 test('untrusted note text remains data inside a review code block',()=>{
@@ -80,4 +80,11 @@ test('custom titles still process structured field note submissions',async()=>{
   const {s,api}=mockAPI();
   assert.equal((await run(api,issue({title:'Finger crossed for this year~'}))).status,'created');
   assert.equal(s.pulls.length,1);
+});
+test('multiple uploaded photos and Other trails are normalized for review',()=>{
+  const v=parseSubmission(issue({body:body('Trail name: Example trail. Entrance: 123 Example Road.','![A]('+photo+') [photo.jpg]('+photo+')').replace('Hammond Hill','Other').replace('### Photo','### Photos')}),now);
+  assert.equal(v.place,'other');assert.equal(visitPlaceName(v),'Other trail');assert.equal(visitPhotos(v).length,2);assert.match(reviewBody(v,12),/### Photo 2/);
+  assert.deepEqual(visitPhotos({photo}),[photo]);
+  assert.throws(()=>validateVisit({...v,photos:[photo,'https://evil.test/photo.jpg']},now));
+  assert.throws(()=>validateVisit({...v,photos:Array(11).fill(photo)},now));
 });
