@@ -35,6 +35,15 @@
       <div class="section-heading"><div><p class="eyebrow">FROM THE TRAIL</p><h2 id="journal-title">Field notes</h2></div><a id="compose" class="primary" href="https://github.com/dyjin2/ithaca-nordic/issues/new?template=field-note.yml" target="_blank" rel="noopener">Submit a field note</a></div>
       <p class="section-note">Visits, photos and observations. Submit through GitHub for review before publication.</p>
       <div id="visits" class="visits"><div class="empty"><span aria-hidden="true">✳</span><h3>A season of small discoveries</h3><p>No visits published yet. Add the first field note after a day on the trail.</p></div></div>
+      <dialog id="visit-dialog" class="visit-dialog" aria-labelledby="visit-dialog-title">
+        <div class="dialog-head"><h2 id="visit-dialog-title"></h2><button id="visit-close" type="button" class="quiet" aria-label="Close field note">Close</button></div>
+        <p id="visit-meta" class="muted small"></p><p id="visit-text" class="visit-full-text"></p>
+        <div id="visit-photos" class="visit-photos" hidden>
+          <figure><img id="visit-photo" alt=""><p id="visit-photo-error" hidden>Photo could not be loaded. Open the full-size photo below.</p></figure>
+          <div id="visit-photo-controls" class="photo-controls" hidden><button id="visit-photo-prev" type="button" class="quiet">Previous photo</button><span id="visit-photo-counter" aria-live="polite"></span><button id="visit-photo-next" type="button" class="quiet">Next photo</button></div>
+          <a id="visit-photo-original" target="_blank" rel="noopener">Open full-size photo</a>
+        </div>
+      </dialog>
 
     </section>
   </main>
