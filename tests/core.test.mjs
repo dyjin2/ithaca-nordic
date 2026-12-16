@@ -38,7 +38,9 @@ test('trend rules prioritize rain/warmth, require cover, reject missing and stal
   assert.equal(trend(forecast({snow:8,rain:3}),now).label,'Worsening');
   assert.equal(trend(forecast({temp:4}),now).label,'Worsening');
   assert.equal(trend(forecast(),now).label,'Steady');
-  assert.equal(trend(forecast({depth:0}),now).label,'Not enough information');
+  assert.equal(trend(forecast({depth:0}),now).label,'Limited snow');
+  assert.equal(trend(forecast({depth:0,snow:3}),now).label,'Improving');
+  assert.equal(trend(forecast({depth:0}),now+15*3600000).label,'Not enough information');
   const w=forecast();w.hourly.snowfall[4]=null;assert.equal(trend(w,now).label,'Not enough information');
   assert.equal(trend(forecast(),now+7*3600000).label,'Steady');
   assert.equal(trend(forecast(),now+15*3600000).label,'Not enough information');
