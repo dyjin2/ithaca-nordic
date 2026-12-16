@@ -1,16 +1,16 @@
 name: Field note
 description: Share a ski visit for review and publication on Ithaca Nordic.
-title: "[Field note] "
+title: "Field note"
 body:
   - type: markdown
     attributes:
       value: |
         Share a visit, then David will review it before publication on the website.
-        This submission is public on GitHub. You will receive a link to the review request below.
   - type: dropdown
     id: place
     attributes:
       label: Place
+      description: If you choose Other, include the trail name and entrance address or directions in Notes. David will review it and add it to the website.
       options:
         - Hammond Hill
         - Signal Tower Road
@@ -19,6 +19,7 @@ body:
         - Highland Forest
         - Bristol Mountain Nordic
         - Osceola Ski & Sport
+        - Other
     validations:
       required: true
   - type: input
@@ -37,10 +38,11 @@ body:
       placeholder: Tell us about your visit.
     validations:
       required: true
-  - type: textarea
+  - type: upload
     id: photo
     attributes:
-      label: Photo
-      description: Optional. Drag or paste one photo into this box and wait for the upload to finish.
+      label: Photos
+      description: Optional. Add up to 10 photos. Click to choose files or drag them into the box.
     validations:
       required: false
+      accept: ".png,.jpg,.jpeg,.webp,.gif"
