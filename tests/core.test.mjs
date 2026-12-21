@@ -11,7 +11,8 @@ test('latest explicit official status is retained with its report age and retrie
   const old={reportedAt:'2026-03-28T15:30:00Z',reportedStatus:'Closed'};
   assert.equal(reportState(old,now).status,'Closed');assert.equal(reportState(old,now).stale,true);
   assert.equal(reportState({...old,reportedStatus:'Open',fetchError:'HTTP 500'},now).status,'Open');
-  assert.equal(reportState({...old,reportedStatus:'Partial'},now).status,'Partial');
+  assert.equal(reportState({...old,reportedStatus:'Partial'},now).status,'Open');
+  assert.equal(reportState({...old,reportedStatus:'Partial',fetchError:'HTTP 500'},now).status,'Open');
   assert.equal(reportState({...old,reportedAt:'not a date'},now).status,'Unknown');
   assert.equal(reportState({...old,reportedAt:'2026-12-19T18:00:00Z'},now).status,'Unknown');
   assert.equal(reportState(null,now).status,'No report');

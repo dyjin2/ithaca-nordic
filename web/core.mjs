@@ -135,7 +135,7 @@ export function reportState(report, now = Date.now()) {
   if (!Number.isFinite(age) || age < -3600000) return { status:'Unknown', stale:true, label:'Report date unavailable' };
   const stale = age > 36 * 3600000;
   // This is the latest reported state, with its original date shown separately.
-  if (['Open','Closed','Partial'].includes(report.reportedStatus)) return { status:report.reportedStatus, stale, label:report.fetchError?'Last known report':'Latest official report' };
+  if (['Open','Closed','Partial'].includes(report.reportedStatus)) return { status:report.reportedStatus==='Partial'?'Open':report.reportedStatus, stale, label:report.fetchError?'Last known report':'Latest official report' };
   const summary = report.summary || '';
   const zeroBase = /\b(?:base(?:\s+depth)?\s*[:=]?\s*0(?:\.0+)?(?![\d.])|0(?:\.0+)?\s*["″]?\s*(?:inch(?:es)?\s+)?base\b)/i.test(summary);
   const bare = /\bsurface\s*[:=]?\s*(?:bare|leaves)(?=\s*(?:[.;,]|$))|\b(?:bare ground|no snow(?: cover)?|insufficient snow|not enough snow)\b/i.test(summary);
