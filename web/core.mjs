@@ -97,10 +97,13 @@ export function parseOsceola(raw) {
   const table = raw.slice(raw.indexOf('Current Date')).match(/<table\b[^>]*>[\s\S]*?<\/table>/i)?.[0];
   const rows = [...(table || '').matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map(m=>[...m[1].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(c=>textOnly(c[1])));
   const surface=rows.find(r=>/^Surface:/i.test(r[0]))?.[1];
-  const groomed=rows.flat().find(c=>/^KM XC Groomed:/i.test(c))?.match(/:\s*([\d.]+)/)?.[1];
+  const numeric=value=>typeof value==='string' && /^\d+(?:\.\d+)?$/.test(value.trim())?Number(value.trim()):null;
+  const averageDepth=numeric(rows.find(r=>/^Average Depth:/i.test(r[0]))?.[1]);
+  const distance=label=>numeric(rows.flat().find(c=>c.startsWith(label))?.slice(label.length));
+  const groomedKm=distance('KM XC Groomed:'), tracksetKm=distance('KM Trackset:'), skateKm=distance('KM Skate Lanes:');
   if (!trails) throw new Error('Osceola trail report missing');
   const status=/^(?:all\s+)?trails?\s+(?:are\s+)?closed\b|^closed\b/i.test(trails)?'Closed':/^(?:all\s+)?trails?\s+(?:are\s+)?open\b|^open\b/i.test(trails)?'Open':'Unknown';
-  return { reportedAt, reportDay, dateOnly:true, reportLabel:date[0], reportedStatus:status, summary:`${trails.slice(0,160)}${surface?`; surface ${surface.slice(0,70)}`:''}${groomed?`; groomed ${groomed} km`:''}.` };
+  return { reportedAt, reportDay, dateOnly:true, reportLabel:date[0], reportedStatus:status, averageDepth, groomedKm, tracksetKm, skateKm, summary:`${averageDepth!==null?`Average depth: ${averageDepth}; `:''}${trails.slice(0,160)}${surface?`; surface ${surface.slice(0,70)}`:''}${groomedKm!==null?`; groomed ${groomedKm} km`:''}${tracksetKm!==null?`; trackset ${tracksetKm} km`:''}${skateKm!==null?`; skate lanes ${skateKm} km`:''}.` };
 }
 export function parseBristol(raw) {
   const text=textOnly(raw), date=text.match(/Last Updated:\s*(.+?(?:am|pm))/i)?.[1];
@@ -139,7 +142,7 @@ export function reportState(report, now = Date.now()) {
   const summary = report.summary || '';
   const zeroBase = /\b(?:base(?:\s+depth)?\s*[:=]?\s*0(?:\.0+)?(?![\d.])|0(?:\.0+)?\s*["″]?\s*(?:inch(?:es)?\s+)?base\b)/i.test(summary);
   const bare = /\bsurface\s*[:=]?\s*(?:bare|leaves)(?=\s*(?:[.;,]|$))|\b(?:bare ground|no snow(?: cover)?|insufficient snow|not enough snow)\b/i.test(summary);
-  if (zeroBase || bare) return { status:'Not ready', stale, label:zeroBase?'Zero base reported':'Bare ground reported' };
+  if (report.averageDepth===0 || zeroBase || bare) return { status:'Not ready', stale, label:report.averageDepth===0?'Zero snow depth reported':zeroBase?'Zero base reported':'Bare ground reported' };
   return { status:'Unknown', stale, label:report.fetchError?'Last known report':'No clear ski status' };
 }
 export function trend(weather, now = Date.now()) {

@@ -9,9 +9,13 @@
       "dateOnly": true,
       "reportLabel": "Current Date: 12/19/26",
       "reportedStatus": "Unknown",
-      "summary": "Light snow overnight with about 2″. Warming weather this week will kill everything. Hope to see customers after Christmas??; surface light snow; groomed 0 km.",
-      "fetchedAt": "2026-12-21T17:46:05.965Z",
-      "attemptedAt": "2026-12-21T17:46:04.523Z",
+      "averageDepth": 0,
+      "groomedKm": 0,
+      "tracksetKm": 0,
+      "skateKm": 0,
+      "summary": "Average depth: 0; Light snow overnight with about 2″. Warming weather this week will kill everything. Hope to see customers after Christmas??; surface light snow; groomed 0 km; trackset 0 km; skate lanes 0 km.",
+      "fetchedAt": "2026-12-21T19:59:02.267Z",
+      "attemptedAt": "2026-12-21T19:59:01.411Z",
       "fetchError": null
     },
     "highland": {

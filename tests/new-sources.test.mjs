@@ -32,3 +32,16 @@ test('all added cameras belong to a configured place and retain provider links',
   for(const c of webcams){assert.ok(places.some(p=>p.id===c.place&&p.webcamPage));assert.equal(new URL(c.url).protocol,'https:');}
   assert.equal(places.find(p=>p.id==='hammond').stationId,'KNYCAROL6');
 });
+
+test('Osceola reads measured depth separately from grooming and missing table values',()=>{
+  const now=Date.parse('2026-10-20T12:00:00Z');
+  const snow=osceola.replace('leaves','light snow');
+  const r=parseOsceola(snow);assert.equal(r.averageDepth,0);assert.equal(r.groomedKm,0);assert.equal(r.tracksetKm,0);assert.match(r.summary,/Average depth: 0/);
+  assert.equal(reportState(r,now).status,'Not ready');
+  const covered=parseOsceola(snow.replace('<td>0</td>','<td>5</td>'));
+  assert.equal(covered.averageDepth,5);assert.equal(reportState(covered,now).status,'Unknown');
+  const missing=parseOsceola(snow.replace('<td>0</td>','<td></td>'));
+  assert.equal(missing.averageDepth,null);assert.equal(reportState(missing,now).status,'Unknown');
+  const declared=parseOsceola(snow.replace('current fall conditions','Open for skiing'));
+  assert.equal(reportState(declared,now).status,'Open');
+});
