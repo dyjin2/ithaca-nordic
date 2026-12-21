@@ -1,6 +1,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { regions, parseHighland, parseGreek, parseOsceola, parseBristol, parseHammondPws, pwsSource } from '../web/core.mjs';
 import { parseTahoeDonner, parseRoyalGorge } from '../web/tahoe.mjs';
+import { parseTugHill } from '../web/uxc.mjs';
 import { sourceSnapshot } from './snapshot.mjs';
 const id=process.argv[2] || 'ithaca', region=regions[id];
 if(!region) throw Error('Choose ithaca or tahoe');
@@ -19,7 +20,7 @@ async function collect(group,id,url,parse) {
   data[group][id]=result;
   console.log(`${group}/${id}: ${result.fetchError ? result.fetchError+'; retaining last success' : 'refreshed'}`);
 }
-const parsers={highland:parseHighland,greek:parseGreek,osceola:parseOsceola,bristol:parseBristol,'tahoe-donner':parseTahoeDonner,'royal-gorge':parseRoyalGorge};
+const parsers={'osceola-tug-hill':parseTugHill,highland:parseHighland,greek:parseGreek,osceola:parseOsceola,bristol:parseBristol,'tahoe-donner':parseTahoeDonner,'royal-gorge':parseRoyalGorge};
 await Promise.all([
   ...region.places.filter(p=>parsers[p.id]).map(p=>collect('reports',p.id,p.reportFeed || p.source+(p.id==='highland'?'?ajax=1':''),parsers[p.id])),
   ...(id==='ithaca'?[collect('stations','KNYCAROL6',pwsSource,parseHammondPws)]:[]),
