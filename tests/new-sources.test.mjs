@@ -9,7 +9,7 @@ test('Bristol uses only Nordic rows and labels the sitewide page date',()=>{
   assert.equal(parseBristol(bristol('OPEN','OPEN')).reportedStatus,'Open');
   assert.throws(()=>parseBristol(bristol().replace('Nordic/Cross-Country','Other')));
   assert.throws(()=>parseBristol(bristol().replace('Gemini','Changed name')));
-  assert.equal(reportState(r,Date.parse('2026-12-14T18:00:00Z')).status,'Unknown');
+  assert.equal(reportState(r,Date.parse('2026-12-14T18:00:00Z')).status,'Closed');
 });
 const osceola=`<p>Current Date: 10/19/26</p><p>Trails: current fall conditions</p><p>Daytime high: 60 ish</p><table><tr><th>New Snow:</th><th></th><th>Total KM open</th></tr><tr><td>Average Depth:</td><td>0</td><td>KM XC Groomed:<br>0</td></tr><tr><td>Surface:</td><td>leaves</td><td>KM Trackset:<br>0</td></tr></table>`;
 test('Osceola preserves a date-only report and does not infer closure from grooming',()=>{

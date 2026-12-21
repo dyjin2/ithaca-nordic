@@ -26,6 +26,24 @@ export const webcams = [
   { place: 'bristol', name: 'Launching Pad', url: 'https://live6.brownrice.com/embed/bristolmountain2', scope: 'Alpine area live feed.' },
   { place: 'bristol', name: 'Rocket', url: 'https://live6.brownrice.com/embed/bristolmountain1', scope: 'Alpine area live feed.' },
 ].sort((a, b) => places.findIndex(p => p.id === a.place) - places.findIndex(p => p.id === b.place));
+// Tahoe coordinates identify Nordic trail areas, never Sugar Bowl alpine terrain.
+export const tahoePlaces = [
+  { id:'tahoe-donner', name:'Tahoe Donner Cross Country', area:'Truckee · Alder Creek', lat:39.363915, lon:-120.252738, kind:'Groomed Nordic trails', source:'https://www.tahoedonner.com/amenities/amenities/cross-country/trails-conditions/grooming-report/', reportFeed:'https://nordic-pulse.com/ski-areas/US/CA/Tahoe-Donner/trails?embed=true&footer=false&header=false', webcamPage:'https://www.tahoedonner.com/community/webcams/', info:'https://www.tahoedonner.com/amenities/amenities/cross-country/lessons/', detail:'Cross Country Ski Center at Alder Creek Adventure Center, 15275 Alder Creek Road. Official grooming reports are published through Nordic Pulse. Marker: Nordic trail system.' },
+  { id:'royal-gorge', name:'Royal Gorge', area:'Soda Springs · Donner Summit', lat:39.313378, lon:-120.389172, kind:'Groomed Nordic trails', source:'https://www.sugarbowl.com/royalgorge/conditions', webcamPage:'https://www.sugarbowl.com/royalgorge', detail:'Royal Gorge Cross Country, 9411 Pahatsi Road. Nordic conditions and grooming are separate from Sugar Bowl alpine operations. Marker: Summit Station.' },
+  { id:'camp-richardson', name:'Camp Richardson', area:'South Lake Tahoe', lat:38.934933, lon:-120.05275, kind:'Natural-snow Nordic trails', source:'https://camprichardsonresort.com/rentals/', detail:'Winter cross-country ski and snowshoe rentals. 1900 Jameson Beach Road. No dated daily Nordic trail report connected.' },
+];
+export const tahoeWebcams = [
+  {place:'tahoe-donner',name:'Cross Country Ski Center',url:'https://www.youtube.com/embed/H88v9HduSdo',scope:'Nordic trails · linked from the official grooming report.'},
+  {place:'royal-gorge',name:'Royal Gorge meadow',url:'https://www.sugarbowl.com/royalgorge',scope:'Nordic meadow · webcam on the Royal Gorge page.'},
+];
+export const allPlaces = [...places, ...tahoePlaces];
+export const regions = {
+  ithaca:{ id:'ithaca', name:'Ithaca', area:'Ithaca & Central New York', timezone:'America/New_York', timeLabel:'Eastern Time', timeShort:'ET', center:ithaca, weatherName:'Ithaca', weatherLabel:'ITHACA, NY', primaryStation:'KITH', stations:{KITH:'Ithaca',KSYR:'Syracuse',KBGM:'Binghamton'}, places, webcams, directory:'https://www.cayuganordicski.org/resources/places-to-ski', directoryName:'Cayuga Nordic Ski Club' },
+  tahoe:{ id:'tahoe', name:'Tahoe', area:'Lake Tahoe & Donner Summit', timezone:'America/Los_Angeles', timeLabel:'Pacific Time', timeShort:'PT', center:{id:'truckee',lat:39.327,lon:-120.183}, weatherName:'Truckee', weatherLabel:'TRUCKEE, CA', primaryStation:'KTRK', stations:{KTRK:'Truckee',KTVL:'South Lake Tahoe'}, places:tahoePlaces, webcams:tahoeWebcams },
+};
+export function visitRegion(v) {
+  return v.region || (tahoePlaces.some(p=>p.id===v.place) ? 'tahoe' : 'ithaca');
+}
 export function textOnly(html) {
   return html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '').replace(/<[^>]*>/g, ' ').replace(/&(?:nbsp|#160);/g, ' ').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&amp;/g, '&').replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/\s+/g, ' ').trim();
 }
@@ -112,10 +130,17 @@ export function parseHammondPws(raw) {
   return { observedAt:new Date(timestamp).toISOString(), temperature:temperature==null?null:temp['data-unit']==='e'?(temperature-32)*5/9:temperature, windSpeed:speed==null?null:wind['data-unit']==='e'?speed*1.609344:wind['data-unit']==='m'?speed:null, precipitationToday:precip==null?null:rain['data-unit']==='e'?precip*25.4:rain['data-unit']==='m'?precip:null, humidity:value(humidity['data-humidity']), sensorStatus:status['data-status']||'unknown', description:'Hammond Hill · Canaan Institute personal weather station', source:pwsSource, coords:[value(coords['data-longitude']),value(coords['data-latitude'])] };
 }
 export function reportState(report, now = Date.now()) {
-  if (!report) return { status: 'Unknown', stale: true, label: 'No daily report' };
+  if (!report) return { status: 'No report', stale: false, label: 'No daily report' };
   const age = now - Date.parse(report.reportedAt);
-  const stale = !Number.isFinite(age) || age < -3600000 || age > 36 * 3600000;
-  return { status: stale || report.fetchError ? 'Unknown' : report.reportedStatus, stale, label: report.fetchError ? 'Fetch failed · last known report' : stale ? 'Outdated report' : 'Official report' };
+  if (!Number.isFinite(age) || age < -3600000) return { status:'Unknown', stale:true, label:'Report date unavailable' };
+  const stale = age > 36 * 3600000;
+  // This is the latest reported state, with its original date shown separately.
+  if (['Open','Closed','Partial'].includes(report.reportedStatus)) return { status:report.reportedStatus, stale, label:report.fetchError?'Last known report':'Latest official report' };
+  const summary = report.summary || '';
+  const zeroBase = /\b(?:base(?:\s+depth)?\s*[:=]?\s*0(?:\.0+)?(?![\d.])|0(?:\.0+)?\s*["″]?\s*(?:inch(?:es)?\s+)?base\b)/i.test(summary);
+  const bare = /\bsurface\s*[:=]?\s*(?:bare|leaves)(?=\s*(?:[.;,]|$))|\b(?:bare ground|no snow(?: cover)?|insufficient snow|not enough snow)\b/i.test(summary);
+  if (zeroBase || bare) return { status:'Not ready', stale, label:zeroBase?'Zero base reported':'Bare ground reported' };
+  return { status:'Unknown', stale, label:report.fetchError?'Last known report':'No clear ski status' };
 }
 export function trend(weather, now = Date.now()) {
   const insufficient = { label: 'Not enough information', reason: 'A recent, complete point forecast is needed.' };
@@ -152,18 +177,20 @@ export function visitPhotos(v) {
   return Array.isArray(v.photos) ? v.photos : v.photo ? [v.photo] : [];
 }
 export function visitPlaceName(v) {
-  return v.place === 'other' ? v.placeName || 'Other trail' : places.find(p => p.id === v.place)?.name || 'Other trail';
+  return v.place === 'other' ? v.placeName || 'Other trail' : allPlaces.find(p => p.id === v.place)?.name || 'Other trail';
 }
 export function validateVisit(v, now = Date.now()) {
-  const today = new Intl.DateTimeFormat('en-CA', {timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(now));
+  const region = regions[visitRegion(v || {})];
+  if (!region) throw Error('Choose Ithaca or Tahoe.');
+  const today = new Intl.DateTimeFormat('en-CA', {timeZone:region.timezone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(now));
   if (!v || typeof v.id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/.test(v.id)) throw Error('Invalid visit ID.');
-  if (typeof v.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v.date) || !Number.isFinite(Date.parse(v.date)) || new Date(v.date).toISOString().slice(0,10) !== v.date || v.date > today) throw Error('Use a valid visit date in YYYY-MM-DD format, no later than today (Eastern Time).');
-  if (v.place !== 'other' && !places.some(p => p.id === v.place)) throw Error('Choose a place from the list.');
+  if (typeof v.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v.date) || !Number.isFinite(Date.parse(v.date)) || new Date(v.date).toISOString().slice(0,10) !== v.date || v.date > today) throw Error('Use a valid visit date in YYYY-MM-DD format, no later than today in local time.');
+  if (v.place !== 'other' && !region.places.some(p => p.id === v.place)) throw Error('Choose a place from the list.');
   if (typeof v.text !== 'string' || !v.text.trim() || v.text.length > 6000) throw Error('Enter a note between 1 and 6,000 characters.');
   if (v.photo && !isVisitPhoto(v.photo)) throw Error('Use photos uploaded to GitHub.');
   if (v.photos != null && (!Array.isArray(v.photos) || v.photos.length > maxVisitPhotos || v.photos.some(p => !isVisitPhoto(p)))) throw Error('Use up to '+maxVisitPhotos+' photos uploaded to GitHub.');
   if (v.placeName != null && (typeof v.placeName !== 'string' || !v.placeName.trim() || v.placeName.length > 120)) throw Error('Use a trail name of 1 to 120 characters.');
   if (v.author != null && (typeof v.author !== 'string' || !/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(v.author))) throw Error('Invalid GitHub author.');
-  if (v.source != null && (typeof v.source !== 'string' || !/^https:\/\/github\.com\/dyjin2\/ithaca-nordic\/issues\/[1-9]\d*$/.test(v.source))) throw Error('Invalid submission source.');
+  if (v.source != null && (typeof v.source !== 'string' || !/^https:\/\/github\.com\/dyjin2\/(?:ithaca-nordic|nordic-dj)\/issues\/[1-9]\d*$/.test(v.source))) throw Error('Invalid submission source.');
   return v;
 }

@@ -1,21 +1,21 @@
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { places, isGitHubPhoto, validateVisit, visitPhotos, visitPlaceName, maxVisitPhotos } from '../web/core.mjs';
+import { allPlaces, regions, isGitHubPhoto, validateVisit, visitPhotos, visitPlaceName, maxVisitPhotos } from '../web/core.mjs';
 
 const marker = '<!-- ithaca-nordic-field-note -->';
-export function parseSubmission(issue, now = Date.now()) {
+export function parseSubmission(issue, now = Date.now(), repository = 'dyjin2/nordic-dj') {
   if (!Number.isSafeInteger(issue.number) || issue.number < 1) throw Error('Invalid issue number.');
   if (!issue.user?.login) throw Error('A GitHub contributor is required.');
   const body = (issue.body || '').replace(/\r\n/g, '\n');
   if (body.length > 20000) throw Error('Keep the submission under 20,000 characters.');
-  const headings = [...body.matchAll(/^### (Place|Visit date|Notes|Photos?)\s*$/gm)];
+  const headings = [...body.matchAll(/^### (Region|Place|Visit date|Notes|Photos?)\s*$/gm)];
   const fields = {};
   for (let i = 0; i < headings.length; i++) {
     const h = headings[i], name = h[1] === 'Photos' ? 'Photo' : h[1];
     if (name in fields) throw Error('Keep one section each for Place, Visit date, Notes and Photo.');
     fields[name] = body.slice(h.index + h[0].length, headings[i+1]?.index ?? body.length).trim();
   }
-  const place = places.find(p => p.name === fields.Place);
+  const place = allPlaces.find(p => p.name === fields.Place);
   const text = fields.Notes;
   if (!text || text === '_No response_') throw Error('Please add your visit notes.');
   let photos = [];
@@ -24,7 +24,9 @@ export function parseSubmission(issue, now = Date.now()) {
     if (!images.length || images.length > maxVisitPhotos || images.some(p => !isGitHubPhoto(p))) throw Error('Upload up to '+maxVisitPhotos+' photos in the Photos box, or leave it empty.');
     photos = images;
   }
-  return validateVisit({ id:'github-issue-'+issue.number, place:fields.Place === 'Other' ? 'other' : place?.id, date:fields['Visit date'], text, photos, author:issue.user?.login, source:'https://github.com/dyjin2/ithaca-nordic/issues/'+issue.number }, now);
+  const regionId=fields.Region?.toLowerCase();
+  if (regionId && !regions[regionId]) throw Error('Choose Ithaca or Tahoe.');
+  return validateVisit({ ...(regionId ? {region:regionId}:{}), id:'github-issue-'+issue.number, place:fields.Place === 'Other' ? 'other' : place?.id, date:fields['Visit date'], text, photos, author:issue.user?.login, source:'https://github.com/'+repository+'/issues/'+issue.number }, now);
 }
 
 function fenced(text) {
@@ -34,7 +36,7 @@ function fenced(text) {
 }
 export function reviewBody(visit, number) {
   const place = visitPlaceName(visit);
-  return ['A field note is ready for review. Merge this PR to publish it on Ithaca Nordic.',
+  return ['A field note is ready for review. Merge this PR to publish it on the website.',
     '**Place:** '+place, '**Visit date:** '+visit.date, '**Contributor:** @'+visit.author,
     '### Note', fenced(visit.text), ...visitPhotos(visit).flatMap((photo,i) => ['### Photo '+(i+1), '![Visit photo '+(i+1)+']('+photo+')']),
     'Validated: place selection, visit date, note length and GitHub photo links.',
@@ -61,7 +63,7 @@ export async function processSubmission({issue, api, repository, defaultBranch='
     return {status:previous.merged_at?'published':'closed', pr:previous};
   }
   let visit;
-  try { visit = parseSubmission(issue, now); }
+  try { visit = parseSubmission(issue, now, repository); }
   catch (error) {
     if (previous) await api('PATCH', 'pulls/'+previous.number, {title:'Needs changes: field note #'+issue.number,body:'The submission was edited and needs correction: '+error.message+'\n\nThis PR still contains the previous valid version. Check issue #'+issue.number+' before publishing.'});
     await comment('Please edit this submission to continue: '+error.message+'\n\nAfter you save the issue, it will be checked again.');

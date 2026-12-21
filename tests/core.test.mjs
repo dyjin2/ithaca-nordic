@@ -6,12 +6,23 @@ test('publisher dates are interpreted in Eastern Time, including daylight saving
   assert.equal(reportDate('December 12th, 2026 @ 6:54am'),'2026-12-12T11:54:00.000Z');
   assert.equal(reportDate('Saturday, March 28, 2026 1130am'),'2026-03-28T15:30:00.000Z');
 });
-test('old reports and failed fetches never confirm today\'s opening',()=>{
-  const now=Date.parse('2026-12-14T17:00:00Z');
-  assert.equal(reportState({reportedAt:'2026-03-28T15:30:00Z',reportedStatus:'Closed'},now).status,'Unknown');
-  assert.equal(reportState({reportedAt:'2026-12-14T15:00:00Z',reportedStatus:'Open',fetchError:'HTTP 500'},now).status,'Unknown');
-  assert.equal(reportState({reportedAt:'2026-12-14T15:00:00Z',reportedStatus:'Open'},now).status,'Open');
+test('latest explicit official status is retained with its report age and retrieval state',()=>{
+  const now=Date.parse('2026-12-18T18:00:00Z');
+  const old={reportedAt:'2026-03-28T15:30:00Z',reportedStatus:'Closed'};
+  assert.equal(reportState(old,now).status,'Closed');assert.equal(reportState(old,now).stale,true);
+  assert.equal(reportState({...old,reportedStatus:'Open',fetchError:'HTTP 500'},now).status,'Open');
+  assert.equal(reportState({...old,reportedStatus:'Partial'},now).status,'Partial');
+  assert.equal(reportState({...old,reportedAt:'not a date'},now).status,'Unknown');
+  assert.equal(reportState({...old,reportedAt:'2026-12-19T18:00:00Z'},now).status,'Unknown');
+  assert.equal(reportState(null,now).status,'No report');
 });
+test('zero base and bare ground mean Not ready, while zero grooming alone does not',()=>{
+  const now=Date.parse('2026-12-18T18:00:00Z'), r={reportedAt:'2026-12-17T13:10:00Z',reportedStatus:'Unknown'};
+  for(const summary of ['0" Base.','Base 0 inches.','Base Depth: 0.0 inches','surface Bare.','current fall conditions; surface leaves; groomed 0 km.'])assert.equal(reportState({...r,summary},now).status,'Not ready',summary);
+  for(const summary of ['0.5" Base.','Base 0.5 inches.','Base 10 inches.','surface Bare spots.','groomed 0 km.'])assert.equal(reportState({...r,summary},now).status,'Unknown',summary);
+  assert.equal(reportState({...r,reportedStatus:'Open',summary:'0" Base.'},now).status,'Open');
+});
+
 test('park opening and rentals do not imply Nordic opening',()=>{
   const raw=JSON.stringify({MainContent:'<div id="SkiInfoContent"><h3>Rentals</h3><p>Available</p><h3>Snowfall</h3><p>Dusting</p><h3>Conditions</h3><p>0&quot; Base</p><h3>Additional Information</h3><p>PARK OPEN: 8:30am</p><p>Last updated: December 12th, 2026 @ 6:54am</p></div>'});
   assert.equal(parseHighland(raw).reportedStatus,'Unknown');

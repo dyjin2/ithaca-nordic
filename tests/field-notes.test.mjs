@@ -20,17 +20,17 @@ function mockAPI() {
     if(method==='POST' && path==='git/refs'){assert.equal(data.ref,'refs/heads/field-note/issue-12');s.branch=true;return {};}
     if(method==='GET' && path.startsWith('contents/'))return path.endsWith('ref=main')?(s.published?{sha:'published'}:missing()):(s.file||missing());
     if(method==='PUT' && path==='contents/content/visits/issue-12.json'){assert.equal(data.branch,'field-note/issue-12');s.writes++;s.file={content:data.content,sha:'sha-'+s.writes};return {commit:{sha:s.file.sha}};}
-    if(method==='POST' && path==='pulls'){if(s.denyPR){const e=Error('Denied');e.status=403;throw e;}const p={number:9,state:'open',html_url:'https://github.com/dyjin2/ithaca-nordic/pull/9',...data};s.pulls.push(p);return p;}
+    if(method==='POST' && path==='pulls'){if(s.denyPR){const e=Error('Denied');e.status=403;throw e;}const p={number:9,state:'open',html_url:'https://github.com/dyjin2/nordic-dj/pull/9',...data};s.pulls.push(p);return p;}
     if(method==='PATCH' && path==='pulls/9'){Object.assign(s.pulls[0],data);return structuredClone(s.pulls[0]);}
     throw Error('Unexpected API call: '+method+' '+path);
   };
   return {s,api};
 }
-const run=(api,i=issue())=>processSubmission({api,issue:i,repository:'dyjin2/ithaca-nordic',now});
+const run=(api,i=issue())=>processSubmission({api,issue:i,repository:'dyjin2/nordic-dj',now});
 test('normalizes a visit with attribution and a GitHub photo',()=>{
   const v=parseSubmission(issue({body:body('  Snow and tracks.  ','![Image]('+photo+')')}),now);
   assert.equal(v.id,'github-issue-12');assert.equal(v.place,'hammond');assert.equal(v.text,'Snow and tracks.');assert.deepEqual(v.photos,[photo]);assert.equal(v.author,'visitor');
-  assert.equal(v.source,'https://github.com/dyjin2/ithaca-nordic/issues/12');
+  assert.equal(v.source,'https://github.com/dyjin2/nordic-dj/issues/12');
   assert.equal(parseSubmission(issue({body:body('A note','<img width="100" src="'+photo+'" />')}),now).photos[0],photo);
 });
 test('rejects impossible or future dates, unknown places, missing notes and unsafe photos',()=>{
@@ -72,8 +72,8 @@ test('ignores unrelated, closed and bot submissions',async()=>{
   assert.equal(s.calls.length,0);
 });
 test('workflow authentication stays at the GitHub API endpoint',async()=>{
-  const calls=[];const api=githubAPI('dyjin2/ithaca-nordic','test-token',async(url,options)=>{calls.push({url,options});return {ok:true,status:200,json:async()=>({ok:true})};});
-  await api('GET','issues/12');assert.equal(calls[0].url,'https://api.github.com/repos/dyjin2/ithaca-nordic/issues/12');assert.equal(calls[0].options.headers.Authorization,'Bearer test-token');
+  const calls=[];const api=githubAPI('dyjin2/nordic-dj','test-token',async(url,options)=>{calls.push({url,options});return {ok:true,status:200,json:async()=>({ok:true})};});
+  await api('GET','issues/12');assert.equal(calls[0].url,'https://api.github.com/repos/dyjin2/nordic-dj/issues/12');assert.equal(calls[0].options.headers.Authorization,'Bearer test-token');
   assert.throws(()=>githubAPI('bad/repo/../../','test-token'));
 });
 test('custom titles still process structured field note submissions',async()=>{
