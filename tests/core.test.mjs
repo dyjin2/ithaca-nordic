@@ -57,3 +57,11 @@ test('trend rules prioritize rain/warmth, require cover, reject missing and stal
   assert.equal(trend(forecast(),now+7*3600000).label,'Steady');
   assert.equal(trend(forecast(),now+15*3600000).label,'Not enough information');
 });
+
+test('reports stay recent for 72 hours, then receive an Older report marker',()=>{
+  const report={reportedAt:'2026-12-18T12:00:00Z',reportedStatus:'Open'};
+  const start=Date.parse(report.reportedAt);
+  for(const hours of [36,48,72])assert.equal(reportState(report,start+hours*3600000).stale,false);
+  assert.equal(reportState(report,start+72*3600000+1).stale,true);
+  assert.equal(reportState(report,start+96*3600000).status,'Open');
+});

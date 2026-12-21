@@ -133,7 +133,7 @@ export function reportState(report, now = Date.now()) {
   if (!report) return { status: 'No report', stale: false, label: 'No daily report' };
   const age = now - Date.parse(report.reportedAt);
   if (!Number.isFinite(age) || age < -3600000) return { status:'Unknown', stale:true, label:'Report date unavailable' };
-  const stale = age > 36 * 3600000;
+  const stale = age > 72 * 3600000;
   // This is the latest reported state, with its original date shown separately.
   if (['Open','Closed','Partial'].includes(report.reportedStatus)) return { status:report.reportedStatus==='Partial'?'Open':report.reportedStatus, stale, label:report.fetchError?'Last known report':'Latest official report' };
   const summary = report.summary || '';
